@@ -1,8 +1,243 @@
-/*
+.archipelago {
+	--archipelago-sea: #9ccbd3;
+	--archipelago-shallows: #b9dedd;
+	--archipelago-outline: #2c5f68;
+	--archipelago-accent: #c2410c;
+	--archipelago-title-fill: rgb(255 255 255 / 90%);
+	--archipelago-title-text: #1f2a2c;
+	--archipelago-name-fill: #1f4a52;
+	--archipelago-name-text: #ffffff;
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+	display: flex;
+	flex-direction: column;
+	container-type: inline-size;
+}
 
-If your plugin does not need CSS, delete this file.
+.workspace-leaf-content[data-type='archipelago-map'] .archipelago {
+	padding: 0;
+	overflow: hidden;
+}
 
-*/
+.theme-dark .archipelago {
+	--archipelago-sea: #1d3a42;
+	--archipelago-shallows: #2a5058;
+	--archipelago-outline: #a9d3d6;
+	--archipelago-accent: #ffb347;
+	--archipelago-title-fill: rgb(20 28 30 / 88%);
+	--archipelago-title-text: #f1f5f5;
+	--archipelago-name-fill: #d8ecec;
+	--archipelago-name-text: #14292d;
+}
+
+/* The map and toolbar appear once there is a realm to show. */
+.archipelago:not(.is-ready) .archipelago-toolbar,
+.archipelago:not(.is-ready) .archipelago-main,
+.archipelago.is-ready .archipelago-welcome {
+	display: none;
+}
+
+.archipelago-welcome {
+	max-width: 32em;
+	margin: auto;
+	padding: var(--size-4-6);
+	text-align: center;
+}
+
+.archipelago-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: center;
+	padding: var(--size-4-2) var(--size-4-3);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.archipelago-zoom {
+	display: flex;
+	margin-inline-start: auto;
+}
+
+.archipelago button:disabled {
+	opacity: 0.5;
+}
+
+.archipelago-main {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+.archipelago-map {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.archipelago-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.archipelago-label {
+	position: absolute;
+	z-index: 1;
+	top: var(--size-4-3);
+	left: 50%;
+	padding: var(--size-4-1) var(--size-4-3);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	box-shadow: var(--shadow-s);
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+
+.archipelago-label:empty,
+.archipelago-panel:empty,
+.archipelago-hint:empty {
+	display: none;
+}
+
+.archipelago-panel {
+	width: 320px;
+	padding: var(--size-4-4);
+	overflow-y: auto;
+	border-inline-start: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+}
+
+.archipelago-panel h3,
+.archipelago-comparison h3 {
+	margin: 0 0 var(--size-4-2);
+	font-size: var(--font-ui-larger);
+	overflow-wrap: anywhere;
+}
+
+.archipelago-panel p {
+	margin: 0 0 var(--size-4-2);
+	overflow-wrap: anywhere;
+}
+
+/* On a phone or in a narrow tab, the panel goes below the map. */
+@container (max-width: 640px) {
+	.archipelago-main {
+		flex-direction: column;
+	}
+
+	.archipelago-panel {
+		width: auto;
+		max-height: 48%;
+		padding: var(--size-4-2) var(--size-4-3);
+		border-inline-start: none;
+		border-top: 1px solid var(--background-modifier-border);
+	}
+}
+
+.archipelago-muted {
+	color: var(--text-muted);
+}
+
+.archipelago-warning {
+	color: var(--text-warning);
+}
+
+.archipelago-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: center;
+	margin-block: var(--size-4-2);
+}
+
+.archipelago-buttons > span {
+	flex-basis: 100%;
+}
+
+.archipelago-hint {
+	margin-bottom: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.archipelago-progress {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: var(--size-4-2);
+	color: var(--text-muted);
+}
+
+.archipelago-field {
+	display: block;
+	margin-bottom: var(--size-4-2);
+}
+
+.archipelago-field > span {
+	display: block;
+	margin-bottom: var(--size-4-1);
+	font-size: var(--font-ui-small);
+}
+
+.archipelago-field > input,
+.archipelago-field > select {
+	width: 100%;
+}
+
+.archipelago-picker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: center;
+	margin-bottom: var(--size-4-2);
+}
+
+.archipelago-picker-middle {
+	flex: 1;
+	min-width: 96px;
+	font-size: var(--font-ui-small);
+	text-align: center;
+}
+
+.archipelago-picker-middle img {
+	display: block;
+	width: 72px;
+	height: 72px;
+	margin: 0 auto;
+	object-fit: contain;
+}
+
+.archipelago-comparison li.is-next {
+	font-weight: var(--font-bold);
+}
+
+.archipelago-comparison table {
+	width: 100%;
+	text-align: start;
+}
+
+.archipelago-comparison th {
+	text-align: start;
+}
+
+.archipelago-comparison pre {
+	white-space: pre-wrap;
+}
+
+.archipelago-writing {
+	width: 100%;
+}
+
+.archipelago-checklist label {
+	display: flex;
+	gap: var(--size-4-2);
+	align-items: center;
+	padding-block: var(--size-4-1);
+}

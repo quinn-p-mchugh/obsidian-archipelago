@@ -6,6 +6,11 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
+		'.test-build',
+		'scripts',
+		'tests/preview',
+		'tests/map',
+		'tools',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
 		'versions.json',
@@ -29,4 +34,12 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		// Tests run in Node, and its test runner handles the promises.
+		files: ['tests/**/*.ts'],
+		rules: {
+			'@typescript-eslint/no-floating-promises': 'off',
+			'obsidianmd/no-nodejs-modules': 'off',
+		},
+	},
 );

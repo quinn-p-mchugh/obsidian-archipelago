@@ -16,6 +16,7 @@ const context = await esbuild.context({
 	},
 	entryPoints: ['src/main.ts'],
 	bundle: true,
+	loader: { '.webp': 'dataurl' },
 	external: [
 		'obsidian',
 		'electron',

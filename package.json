@@ -1,14 +1,18 @@
 {
-	"name": "obsidian-sample-plugin",
-	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"name": "obsidian-archipelago",
+	"version": "0.1.0",
+	"description": "Turns notes into landmarks on small islands, to help you remember them.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "npm run test:core && npm run test:map",
+		"test:core": "node scripts/test-core.mjs",
+		"test:map": "node scripts/preview.mjs build && node --test tests/map/*.test.mjs",
+		"preview": "node scripts/preview.mjs serve"
 	},
 	"keywords": [],
 	"license": "0BSD",
@@ -21,6 +25,7 @@
 		"globals": "^17.6.0",
 		"jiti": "^2.6.1",
 		"obsidian": "latest",
+		"playwright": "^1.66.1",
 		"typescript": "^5.8.3",
 		"typescript-eslint": "^8.59.1"
 	}

@@ -1,134 +1,109 @@
-import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
-} from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
+import { Notice, Plugin } from 'obsidian';
+import { ImageSet } from './art/images';
+import { DataStore } from './vault/pluginData';
+import { RealmStore } from './vault/realmStore';
+import { MAP_VIEW, MapView } from './views/mapView';
 
-// Remember to rename these classes and interfaces!
+/** The plugin's entry point. It connects Obsidian to the map. */
+export default class ArchipelagoPlugin extends Plugin {
+	data!: DataStore;
+	store!: RealmStore;
+	private images: Promise<ImageSet> | null = null;
 
-/**
- * The plugin's entry point. Obsidian creates one instance of this class
- * when the plugin is enabled and calls {@link MyPlugin.onload}.
- */
-export default class MyPlugin extends Plugin {
-	/** The current settings, loaded in {@link MyPlugin.onload}. */
-	settings!: MyPluginSettings;
+	/** Loads the map and adds the view and commands. */
+	async onload(): Promise<void> {
+		this.data = new DataStore(this);
+		await this.data.load();
+		this.store = new RealmStore(
+			this.app,
+			this.data,
+			(message) => new Notice(message, 10000),
+		);
+		this.registerView(MAP_VIEW, (leaf) => new MapView(leaf, this));
+		this.addRibbonIcon('map', 'Open map', () => void this.openMap());
+		this.addCommands();
+		this.app.workspace.onLayoutReady(() => void this.start());
+	}
 
-	/**
-	 * Called when the plugin is enabled. Register commands, views and
-	 * event handlers here, so Obsidian can remove them when the plugin
-	 * is disabled.
-	 */
-	async onload() {
-		await this.loadSettings();
-
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
-		});
-
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
+	/** Reads the map once Obsidian knows about every file, then watches it. */
+	private async start(): Promise<void> {
+		await this.store.load();
+		const { vault } = this.app;
+		const reload = (path: string): void =>
+			void this.store.handleFileChange(path);
+		this.registerEvent(
+			vault.on('rename', (file, oldPath) => {
+				void this.store.handleRename(oldPath, file.path);
+			}),
+		);
+		this.registerEvent(vault.on('modify', (file) => reload(file.path)));
+		this.registerEvent(
+			vault.on('create', (file) => {
+				reload(file.path);
+				this.refreshViews();
+			}),
+		);
+		this.registerEvent(
+			vault.on('delete', (file) => {
+				reload(file.path);
+				this.refreshViews();
+			}),
 		);
 	}
 
+	/** Adds the commands. */
+	private addCommands(): void {
+		this.addCommand({
+			id: 'open-map',
+			name: 'Open map',
+			callback: () => void this.openMap(),
+		});
+		this.addCommand({
+			id: 'place-notes',
+			name: 'Place notes',
+			callback: async () => {
+				const view = await this.openMap();
+				if (this.store.status === 'ready') view?.startPlacing();
+			},
+		});
+	}
+
+	/** Reads the data again after it changes on another device. */
+	async onExternalSettingsChange(): Promise<void> {
+		await this.data.load();
+		await this.store.load();
+	}
+
 	/**
-	 * Called when the plugin is disabled. Anything registered with the
-	 * `register*` helpers is cleaned up automatically.
+	 * Loads the pictures the first time they are needed.
+	 *
+	 * Returns:
+	 *   The pictures.
 	 */
-	onunload() {}
+	loadImages(): Promise<ImageSet> {
+		this.images ??= ImageSet.load();
+		return this.images;
+	}
+
+	/** Draws every open map again, such as after a note is added. */
+	private refreshViews(): void {
+		for (const { view } of this.app.workspace.getLeavesOfType(MAP_VIEW)) {
+			if (view instanceof MapView) view.refresh();
+		}
+	}
 
 	/**
-	 * Loads the saved settings, filling in a default for every value that
-	 * has not been saved yet.
+	 * Shows the map, using its tab if one is open.
+	 *
+	 * Returns:
+	 *   The map view, or null if it couldn't be opened.
 	 */
-	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
-		);
-	}
-
-	/** Saves the current settings to the plugin's `data.json`. */
-	async saveSettings() {
-		await this.saveData(this.settings);
-	}
-}
-
-/** A modal that shows a short message, opened by the sample commands. */
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
-	}
-
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
+	private async openMap(): Promise<MapView | null> {
+		const { workspace } = this.app;
+		const leaf =
+			workspace.getLeavesOfType(MAP_VIEW)[0] ?? workspace.getLeaf('tab');
+		await leaf.setViewState({ type: MAP_VIEW, active: true });
+		await workspace.revealLeaf(leaf);
+		return leaf.view instanceof MapView ? leaf.view : null;
 	}
 }

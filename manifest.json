@@ -1,11 +1,10 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
-	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"id": "archipelago",
+	"name": "Archipelago",
+	"version": "0.1.0",
+	"minAppVersion": "1.7.2",
+	"description": "Turn your notes into landmarks on small islands, then practice remembering where they are and what they say.",
+	"author": "Quinn McHugh",
+	"authorUrl": "https://quinnmchugh.net",
 	"isDesktopOnly": false
 }
