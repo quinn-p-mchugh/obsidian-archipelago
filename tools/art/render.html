@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Landmark renderer</title>
+<script type="importmap">
+	{ "imports": { "three": "/three/build/three.module.js" } }
+</script>
+<script type="module">
+	import * as THREE from 'three';
+	import { GLTFLoader } from '/three/examples/jsm/loaders/GLTFLoader.js';
+
+	// These numbers must match src/map/projection.ts and src/art/images.ts.
+	const PIXELS_PER_UNIT = 96;
+	const SIZE = 256;
+	const ANCHOR_Y = 176;
+	const ELEVATION = (42 * Math.PI) / 180;
+
+	const renderer = new THREE.WebGLRenderer({
+		alpha: true,
+		antialias: true,
+		preserveDrawingBuffer: true,
+	});
+	renderer.setPixelRatio(1);
+	renderer.setSize(SIZE, SIZE);
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+	/**
+	 * Builds the one camera every image uses.
+	 *
+	 * Returns:
+	 *   An orthographic camera whose origin lands on the anchor.
+	 */
+	function buildCamera() {
+		const half = SIZE / 2 / PIXELS_PER_UNIT;
+		const shift = (ANCHOR_Y - SIZE / 2) / PIXELS_PER_UNIT;
+		const camera = new THREE.OrthographicCamera(
+			-half,
+			half,
+			half + shift,
+			-half + shift,
+			0.1,
+			50,
+		);
+		camera.position.set(
+			0,
+			10 * Math.sin(ELEVATION),
+			10 * Math.cos(ELEVATION),
+		);
+		camera.lookAt(0, 0, 0);
+		return camera;
+	}
+
+	/**
+	 * Adds warm sunlight from the upper left, with soft shadows.
+	 *
+	 * Args:
+	 *   scene: The scene to light.
+	 */
+	function addLights(scene) {
+		scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a58c, 1.7));
+		const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
+		sun.position.set(-4, 7, 4);
+		sun.castShadow = true;
+		sun.shadow.mapSize.set(2048, 2048);
+		sun.shadow.radius = 4;
+		sun.shadow.bias = -0.0005;
+		sun.shadow.normalBias = 0.02;
+		Object.assign(sun.shadow.camera, {
+			left: -2,
+			right: 2,
+			top: 2,
+			bottom: -2,
+		});
+		scene.add(sun);
+	}
+
+	/**
+	 * Adds an invisible floor that only shows the landmark's shadow.
+	 *
+	 * Args:
+	 *   scene: The scene to add it to.
+	 */
+	function addShadowFloor(scene) {
+		const floor = new THREE.Mesh(
+			new THREE.CircleGeometry(0.95, 48),
+			new THREE.ShadowMaterial({ opacity: 0.22 }),
+		);
+		floor.rotation.x = -Math.PI / 2;
+		floor.receiveShadow = true;
+		scene.add(floor);
+	}
+
+	/**
+	 * Renders one model.
+	 *
+	 * Args:
+	 *   input: The model's `path`, `turn` in degrees, `scale`, `lift`, and `isTile`.
+	 *
+	 * Returns:
+	 *   A WebP image as a data URL.
+	 */
+	async function renderModel(input) {
+		const { scene: model } = await new GLTFLoader().loadAsync(
+			`/pack/${input.path}`,
+		);
+		model.rotation.y = (input.turn * Math.PI) / 180;
+		model.scale.setScalar(input.scale);
+		model.position.y = input.lift ?? 0;
+		if (input.isTile) model.scale.y = input.scale * 0.35;
+		model.traverse((part) => {
+			part.castShadow = !input.isTile;
+			part.receiveShadow = true;
+		});
+		const scene = new THREE.Scene();
+		addLights(scene);
+		if (!input.isTile) addShadowFloor(scene);
+		scene.add(model);
+		renderer.render(scene, buildCamera());
+		return soften(renderer.domElement).toDataURL('image/webp', 0.86);
+	}
+
+	/**
+	 * Mutes the pack's bright colors, so a full island is easy to look at.
+	 *
+	 * Args:
+	 *   source: The canvas to copy.
+	 *
+	 * Returns:
+	 *   A new canvas with softer colors.
+	 */
+	function soften(source) {
+		const copy = document.createElement('canvas');
+		copy.width = SIZE;
+		copy.height = SIZE;
+		const context = copy.getContext('2d');
+		context.filter = 'hue-rotate(12deg) saturate(0.68)';
+		context.drawImage(source, 0, 0);
+		return copy;
+	}
+
+	window.renderModel = renderModel;
+</script>

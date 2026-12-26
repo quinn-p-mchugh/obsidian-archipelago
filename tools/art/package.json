@@ -1,0 +1,10 @@
+{
+	"name": "archipelago-art",
+	"private": true,
+	"type": "module",
+	"description": "Turns KayKit's 3D models into the flat images the plugin ships. Only needed when adding landmarks.",
+	"dependencies": {
+		"playwright": "^1.56.0",
+		"three": "^0.182.0"
+	}
+}
