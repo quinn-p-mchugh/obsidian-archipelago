@@ -85,6 +85,19 @@ test('the next note is ready after each tap, and notes are untouched', async () 
 	await page.context().close();
 });
 
+test('a new map starts in the middle of the space beside the panel', async () => {
+	const page = await openPreview(browser, {
+		viewport: { width: 393, height: 800 },
+	});
+	await createRealm(page);
+	await settle(page);
+	const { x, y } = await pointAt(page, 0, 0);
+	const box = await page.locator('.archipelago-canvas').boundingBox();
+	assert.ok(Math.abs(x - box.x - box.width / 2) < 2);
+	assert.ok(Math.abs(y - box.y - box.height / 2) < 40);
+	await page.context().close();
+});
+
 test('taken spaces and channels refuse notes and say why', async () => {
 	const page = await openPreview(browser);
 	await createRealm(page);

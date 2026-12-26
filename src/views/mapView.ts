@@ -223,6 +223,8 @@ export class MapView extends ItemView implements MapHost {
 	/** Starts placing the notes that are waiting. */
 	startPlacing(): void {
 		this.start(new Placing(this));
+		// Center an empty map in the space that the panel leaves.
+		if (!this.store.realm.notes.size) this.map.fitAll();
 	}
 
 	/** Opens the comparison window. */
@@ -379,7 +381,6 @@ export class MapView extends ItemView implements MapHost {
 	 */
 	private async createRealm(folder: string): Promise<void> {
 		await this.store.create(folder);
-		this.map.fitAll();
 		this.startPlacing();
 	}
 }
