@@ -252,6 +252,7 @@ export class MapView extends ItemView implements MapHost {
 		this.renderToolbar();
 		this.renderPanel();
 		this.map.setScene(this.activity.decorate(this.buildScene()));
+		this.map.resize();
 	}
 
 	/** Draws the activity's panel, keeping your place if you're typing. */

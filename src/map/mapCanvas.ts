@@ -185,13 +185,23 @@ export class MapCanvas {
 		);
 	}
 
-	/** Matches the canvas to its container and the screen's sharpness. */
-	private resize(): void {
+	/**
+	 * Matches the canvas to its container and the screen's sharpness. Call it
+	 * after changing the layout, so taps never land on an outdated map.
+	 */
+	resize(): void {
 		const { clientWidth, clientHeight } = this.parent;
 		if (!clientWidth || !clientHeight) return;
 		const ratio = window.devicePixelRatio || 1;
-		this.canvas.width = Math.round(clientWidth * ratio);
-		this.canvas.height = Math.round(clientHeight * ratio);
+		const width = Math.round(clientWidth * ratio);
+		const height = Math.round(clientHeight * ratio);
+		const isSame =
+			this.canvas.width === width &&
+			this.canvas.height === height &&
+			this.size.width === clientWidth;
+		if (isSame) return;
+		this.canvas.width = width;
+		this.canvas.height = height;
 		this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
 		this.size = {
 			left: 0,
