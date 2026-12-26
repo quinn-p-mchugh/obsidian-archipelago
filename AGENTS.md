@@ -1,4 +1,22 @@
-# Obsidian community plugin
+# Archipelago
+
+An Obsidian plugin that turns notes into landmarks on small islands. Read the [README](README.md) and the [spec](docs/spec.md) first. This section comes before the general advice below, which is from the Obsidian sample plugin.
+
+## Rules for this project
+
+- **Nothing moves unless the person moves it.** Never shift a placed note, not even to fix a conflict.
+- **Never change a note.** The plugin writes only to the realm file and its own `data.json`.
+- **Never overwrite a realm file that can't be read,** and keep lines you don't recognize.
+- **Never rename a landmark ID or change a released picture.** People memorize them. Add new ones instead.
+- **`src/core/` must not import `obsidian` or touch the page.** That keeps it easy to test.
+- **Edits return a `Change`** and leave the realm alone. `RealmStore.edit` applies, saves, and remembers them for undo.
+- **Document every function** with a comment that says what it does, then `Args:` and `Returns:` where they apply. Keep functions small, with one job each.
+- **Pin each fix with a test** that fails before the fix.
+- **Use plain words** in the interface. No em dashes. Use the Oxford comma.
+
+Run `npm run build`, `npm run lint`, and `npm test` before saying a change is done. Set `CHROMIUM_PATH` to use a browser that is already installed.
+
+# General advice for Obsidian plugins
 
 ## Project overview
 
