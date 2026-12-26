@@ -1,12 +1,24 @@
-# Archipelago: MVP spec, version 3
+# Archipelago: MVP spec, version 4
 
-*Working title. The [prototype](#16-prototype) is built. The rest is a plan.*
+*Working title. The first [prototype](#16-prototype) is built, with hexagons and one art style. The square tiles, themes, and art packs described here are planned, not built.*
 
 **What it is:** an Obsidian plugin that turns notes into landmarks on small islands. You place every note yourself, it stays where you put it, and you practice recalling it with the titles hidden.
 
+## What changed in version 4
+
+Trying the prototype showed that the art matters more than expected. One style with 24 landmarks isn't enough to make each island feel like its own place.
+
+| Change | Why |
+|---|---|
+| **You can add your own art packs,** from a folder you choose. | It allows nearly unlimited variety. Most free packs may be used but not shared, so the plugin can't include them. See [section 11](#11-art). |
+| **The plugin includes about 60 landmarks in five themes,** all CC0. | It works right away, and the public repository holds only art that may be shared. |
+| **Each island can have its own theme.** Any landmark can go anywhere. | Islands that look different should be easier to tell apart. |
+| **Tiles are squares instead of hexagons.** | Nearly all the packs I read that give a tile size use square 2:1 tiles. I found no evidence that either shape is better for memory. |
+| **Landmarks are whole pictures.** They are no longer built from a structure, surroundings, and a color. | Pictures from other packs can't be taken apart. |
+
 ## What the red team found
 
-Version 3 fixes these problems from version 2. The most serious are first.
+Version 3 fixed these problems from version 2. Version 4 replaces the fix for repeated landmarks. The most serious are first.
 
 | Problem | Why it matters | Fix |
 |---|---|---|
@@ -15,7 +27,7 @@ Version 3 fixes these problems from version 2. The most serious are first.
 | **The MVP was too big to learn from quickly.** | It had 13 groups of must-haves before you could find out whether walks help. | Build a prototype first. Three features move out of the MVP. |
 | **Quick placing worked against memory.** | A speed target rewards not thinking about where a note goes. | The speed target is gone. You can add a "why here" line and walk new notes right away. |
 | **Household objects looked out of place.** | An icon sitting on a hill isn't a place. | Landmarks belong to the island's world, and you supply the meaning. |
-| **40 landmarks for 500 notes meant many repeats.** | Similar cues are easy to confuse. | Landmark, surroundings, and color combine into hundreds of looks. |
+| **40 landmarks for 500 notes meant many repeats.** | Similar cues are easy to confuse. | Version 3 combined landmark, surroundings, and color. Version 4 uses more landmarks, themes, and your own packs. |
 | **The art wouldn't reach users.** | Obsidian installs only [three plugin files](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin), none of them images. | Images are packed inside `main.js`, with a size limit. |
 | **Panning on a phone could open Obsidian's sidebars.** | [Other plugin developers](https://github.com/hadziqmtqn/devella-obsidian/issues/21) have hit this. | Keep touches inside the map, leave the screen edges to Obsidian, and test on a real phone first. |
 | **"Make room" was complicated and moved several islands.** | It risked breaking the promise that places are permanent. | New islands start with more space, and you move one island yourself. |
@@ -82,7 +94,7 @@ If a feature conflicts with one of these, the feature changes.
 1. **You place every note.** The plugin can hint, but never decides.
 2. **Placed notes stay put.** Edits, renames, sync, updates, and moving files in Obsidian never shift one.
 3. **Each note has one place** across all realms.
-4. **Islands never touch.** At least one empty space separates them. A space that borders two islands is a *channel*, and stays empty.
+4. **Islands never touch.** Tiles on an island join along their sides. At least one empty space separates islands, including at the corners. A space that borders two islands is a *channel*, and stays empty.
 5. **Gaps are allowed.** Moving a note away leaves a lagoon. Nothing closes it, and you can fill it later.
 6. **A landmark's look is permanent** unless you change it.
 7. **The map never edits a note's text.** It writes a Markdown file only when you create a note from the map.
@@ -95,8 +107,10 @@ If a feature conflicts with one of these, the feature changes.
 |---|---|
 | **Realm** | One map, with one or more folders and its own look. |
 | **Island** | A named group of notes within a realm. |
-| **Tile** | One hexagon of ground. It is a place. |
+| **Tile** | One square of ground, drawn as a diamond because of the angle. It is a place. |
 | **Landmark** | The building or natural feature standing on a tile. It is the note. |
+| **Art pack** | A folder of pictures you can use as landmarks. |
+| **Theme** | An island's ground style and the art pack it suggests first. |
 | **Why here** | A short line you can write about why a note belongs at its landmark. |
 | **Harbor** | Notes in a realm's folders that aren't placed yet. |
 | **Ruin** | A landmark whose note can't be found. Its place is kept. |
@@ -105,8 +119,7 @@ If a feature conflicts with one of these, the feature changes.
 
 - A realm holds one or more folders, including their subfolders. If a subfolder belongs to a different realm, that realm gets its notes.
 - Each realm is its own Markdown file, designed for up to 500 notes. Realm files never appear in a harbor.
-- You choose a ground color and sea color when you create one, so realms look different from the start. Full themes, such as tropical or volcanic, come next.
-- Changing a realm's look later never moves anything or swaps landmarks. The plugin first says: *"This will look different from the realm you've learned."*
+- You choose a sea color when you create one. Each island has its own theme.
 
 **Why "realm":** it suggests a distinct place, and it can't be confused with Obsidian's words *vault*, *folder*, or *canvas*. "World" is the plainest alternative.
 
@@ -114,15 +127,16 @@ If a feature conflicts with one of these, the feature changes.
 
 **Decided: the note is the landmark, with one note per landmark and one landmark per tile.** Memory palaces tie each thing to remember to a physical thing, and a tile is only the ground.
 
-- A windmill is easier to remember than a hexagon.
+- A windmill is easier to remember than a patch of grass.
 - You pick up a landmark and put it somewhere else, which makes moving notes easy to understand.
 - Ground can later carry paths, forests, and bridges without pretending to be notes.
+- A tall or wide landmark may be drawn past the edge of its tile, but it still uses only one. Landmarks that cover several tiles would make placing and moving much harder.
 
 **Several notes on one tile** would save space, but would make "what's here?" ambiguous and small targets hard to tap. Put related notes on neighboring tiles instead. Files that a note links to or embeds are available when you open it.
 
 ### Matching notes to landmarks
 
-Landmarks always fit the island's world. The question to ask is: ***where in this world would this note live?***
+Choose a landmark that could stand in the island's world. The question to ask is: ***where in this world would this note live?***
 
 | Note | Landmark | Why here |
 |---|---|---|
@@ -133,11 +147,20 @@ Landmarks always fit the island's world. The question to ask is: ***where in thi
 
 Three things make a place distinct:
 
-1. **The structure,** such as a cottage, mill, or old oak.
-2. **Its surroundings,** such as a pond, orchard, or rocks.
-3. **Its color.**
+1. **The landmark,** such as a cottage, rocket, or old oak.
+2. **The island's theme,** such as a spooky island or a space base.
+3. **Its neighbors** and where it stands on the coast.
 
-With 25 structures, 6 surroundings, and 4 colors, there are 600 combinations. The plugin avoids suggesting a structure that is already on the island, because two cottages that differ only in roof color are easy to confuse.
+The plugin avoids suggesting a landmark that is already on the island.
+
+**Vary the kind of landmark, not just its details.** Making every note a tree was considered. Different trees are easy to tell apart side by side, but hard to recall alone. A few standout trees make good landmarks, and ordinary ones make good scenery. This is a judgment, not a tested result.
+
+### Island themes
+
+- A new island starts with the theme you used last. You can change it from the island's menu.
+- A theme sets the ground style and which art pack the picker opens first. It doesn't limit you: any landmark can go on any island.
+- One theme per island is the default, because if every tile clashes, nothing stands out.
+- Changing a theme later never moves anything or swaps landmarks. The plugin first says: *"This will look different from the island you've learned."*
 
 ## 5. The screen and controls
 
@@ -223,7 +246,7 @@ This should feel like dealing from a stack of tiles.
 
 **While a note is in your hand**
 
-- **Change landmark** opens the gallery, where you can search by word, such as "bridge" or "home," and choose surroundings and color.
+- **Change landmark** opens the gallery, where you can switch between art packs and search by file name, such as "bridge" or "house."
 - **Why here** opens a one-line box. You can skip it, or add it later. The plugin never writes it for you.
 - **Skip** sends the note to the back of the stack.
 - The next two notes are visible. Tap one to place it first.
@@ -305,7 +328,7 @@ A group always keeps its shape. One **Undo** reverses each action.
 ### Flow 8: Rename or change something
 
 - **Rename an island:** select its name and type. No folder is renamed.
-- **Change a landmark:** select it and choose **Change landmark**. Structures already on that island are marked.
+- **Change a landmark:** select it and choose **Change landmark**. Landmarks already on that island are marked.
 - **Add or edit "why here":** select the landmark and choose **Why here**.
 - **Remove from map:** the note goes back to the harbor, or simply leaves the map if it's outside the realm's folders. The file isn't deleted.
 
@@ -413,6 +436,24 @@ A line shows the result before you start: *"10 notes on 2 islands."* Your choice
 - **Without the plugin,** the file is readable text listing each island and note. Your notes are unchanged.
 - **If you edit the file by hand,** the map follows it. Anything that breaks a core rule is shown for you to fix.
 
+### Flow 13: Add an art pack
+
+1. In the plugin's settings, choose your **Art folder**. It starts as `Archipelago art`.
+2. Unzip a pack into its own folder there, such as `Archipelago art/Dead Town/`. Each folder is one pack, and can have folders inside it.
+3. The pack appears in the landmark gallery, named after its folder.
+4. The first time you open it, set its **size** and where its pictures **touch the ground**. A live preview shows them on a tile. The settings apply to the whole pack, and you can adjust single pictures.
+
+| Case | What happens |
+|---|---|
+| The art folder doesn't exist | Settings say so, and offer to create it. |
+| You change the art folder to a different one | Landmarks look for the same pack and picture names there. If some aren't found, you're told how many before the change is saved. |
+| You move or rename the art folder inside Obsidian | The setting follows it. This works only for folders Obsidian can see, not hidden ones. |
+| You rename a pack or picture inside Obsidian | Its landmarks follow, as they do for notes. |
+| A picture is missing | The note keeps its place and shows a "Missing picture" marker. It returns when the picture does. |
+| A picture is replaced by a different one with the same name | The landmark changes. Settings warn against this. |
+| A picture can't be read, or is very large | It is skipped, and you're told which one. |
+| The pack is one big sheet of pictures | A later step: enter the tile size, then choose the pieces to keep. The first version reads separate PNG files only. |
+
 ## 7. User stories
 
 **Someone with an established vault**
@@ -426,18 +467,21 @@ A line shows the result before you start: *"10 notes on 2 islands."* Your choice
 7. As a note-taker, I want to practice places, content, or both, so that I can work on what I'm weakest at.
 8. As a note-taker, I want walks to suit any kind of note, so that a list of someone's favorite things works as well as a research claim.
 
+9. As a note-taker, I want islands with completely different art, so that each one feels like its own place.
+10. As a note-taker, I want to choose where my art packs are kept, so that they fit how I organize and sync my vault.
+
 **Someone using a phone**
 
-9. As a phone user, I want panning and moving to feel different, so that I don't move notes by accident.
-10. As a phone user, I want to stop a walk at any time, so that I can practice in spare moments.
+11. As a phone user, I want panning and moving to feel different, so that I don't move notes by accident.
+12. As a phone user, I want to stop a walk at any time, so that I can practice in spare moments.
 
 **Someone using a keyboard or screen reader**
 
-11. As a keyboard or screen reader user, I want a text version with the same actions, so that I can place, move, and recall notes too.
+13. As a keyboard or screen reader user, I want a text version with the same actions, so that I can place, move, and recall notes too.
 
 **Someone who may leave**
 
-12. As a cautious user, I want the layout in an open format, so that I keep my work if the plugin is abandoned.
+14. As a cautious user, I want the layout in an open format, so that I keep my work if the plugin is abandoned.
 
 ## 8. Requirements
 
@@ -449,13 +493,13 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 - [ ] After adding, editing, renaming, moving, and deleting notes and restarting Obsidian, every landmark I didn't move has the same position.
 - [ ] Moving a file in Obsidian never moves its landmark.
 - [ ] The plugin never moves a placed note by itself, even to fix a sync conflict.
-- [ ] A released landmark picture never changes. If one is ever missing, a plain marker holds its place.
+- [ ] A landmark picture included with the plugin never changes. If one is ever missing, a plain marker holds its place.
 
 **P0.2 Realms**
 - [ ] I can create, rename, switch between, and remove realms.
 - [ ] Removing a realm asks first, moves its file to the trash following my Obsidian settings, and doesn't touch my notes.
 - [ ] For nested folders, the closest one decides the realm. A note has at most one place.
-- [ ] Each realm has its own ground and sea colors.
+- [ ] Each realm has its own sea color, and each island its own theme.
 
 **P0.3 Placing**
 - [ ] After I place a note, the next is ready without another tap.
@@ -491,8 +535,10 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 
 **P0.9 View and art**
 - [ ] The camera pans and zooms, but doesn't rotate.
-- [ ] At least 25 structures, 6 surroundings, and 4 colors are included.
-- [ ] The suggested structure isn't already on that island until all have been used.
+- [ ] At least 60 landmarks in five themes are included, all from packs whose license file says CC0.
+- [ ] Every included landmark is recognizable at phone size, in light and dark mode.
+- [ ] The suggested landmark isn't already on that island until its pack has been used up.
+- [ ] One island can hold landmarks from any mix of packs.
 - [ ] Tapping a tall landmark selects that landmark, not the tile behind it.
 - [ ] No landmark hides another's title or most of its shape.
 - [ ] Realms are readable in light and dark themes.
@@ -518,25 +564,36 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 
 **P0.13 Phone and speed**
 - [ ] Panning the map never opens Obsidian's sidebars, except from the screen edges.
-- [ ] The plugin download is under 3 MB, including art.
+- [ ] The plugin download is under 3 MB, including its own art.
 - [ ] On the maintainer's Android phone, a 500-note realm opens within 2 seconds and pans at 30 frames per second or better.
+
+**P0.14 Your own art packs**
+- [ ] I can choose the art folder in settings. It can be any folder in the vault, including one inside the plugin's own folder.
+- [ ] Every folder inside it appears as a pack without restarting Obsidian. For a hidden folder, a **Refresh** button does this.
+- [ ] I can set a pack's size and ground position with a live preview, and adjust single pictures.
+- [ ] Changing the art folder never moves a landmark or changes which picture it uses.
+- [ ] A missing picture never removes a note or its place.
+- [ ] Only pictures used on the open map, or shown in the gallery, are loaded.
+- [ ] The plugin never changes, uploads, or shares the pictures.
+- [ ] Settings warn me to leave out the art folder if I publish or share my vault, because most packs don't allow sharing.
 
 ### Next (P1), in order
 
 1. **Footpaths and ferry routes** from your existing links ([section 10](#10-showing-connections)).
 2. **Island folder links** ([section 9](#9-linking-islands-to-folders)).
-3. **Realm themes,** starting with tropical and volcanic.
-4. **Your own prompt for a note:** a property such as `recall: Three gifts Sam would love` replaces *"What's here?"* You add it yourself.
-5. **Saved walks,** such as "Monday review."
-6. **Join islands and make room automatically,** if doing it by hand proves annoying.
-7. **Copy to Canvas,** which makes a one-time copy of a realm as an Obsidian Canvas.
-8. **Important notes stand taller.** You mark a note as important and its tile rises like a hill, so it's easy to spot.
+3. **Automatic scenery.** Empty spaces tucked between notes fill with meadow, woods, or water. You never place or save it, it is fixed by position, and it gives way when you place a note. It must look quieter than landmarks.
+4. **Cutting up picture sheets,** if it isn't finished in the art trial.
+5. **Your own prompt for a note:** a property such as `recall: Three gifts Sam would love` replaces *"What's here?"* You add it yourself.
+6. **Saved walks,** such as "Monday review."
+7. **Join islands and make room automatically,** if doing it by hand proves annoying.
+8. **Copy to Canvas,** which makes a one-time copy of a realm as an Obsidian Canvas.
+9. **Three landmark sizes,** with medium as the default, to show importance. You set the size yourself. It never follows links or views, because landmarks would then change without you. Height is capped, so a tall one doesn't hide what's behind it.
 
 ### Later (P2)
 
 - Painted ground, such as forest or meadow, to mark a kind of note.
 - Spaced repetition as an optional **Due** filter. [`ts-fsrs`](https://www.npmjs.com/package/ts-fsrs) is a free, MIT-licensed option.
-- Your own models as landmarks.
+- 3D and voxel models as landmarks.
 - Exporting an island as an image.
 
 ## 9. Linking islands to folders
@@ -600,40 +657,73 @@ A dotted route crosses the sea between two islands that link to each other. More
 
 **Recommendation:** footpaths for links, bridges where a path crosses water, and ferries between islands. Save forests for *kinds* of notes, because an area doesn't say which two notes are connected.
 
+**Not rivers.** They were considered for links, but notes can link to many others. Rivers would cross and tangle, and each new link would reshape land you've memorized. They can be scenery.
+
 **Show them only when you select something,** with a switch to show all. This avoids a tangle, and the island you're memorizing doesn't change each time you add a link.
 
 ## 11. Art
 
-**Landmarks belong to the world.** Every one is a building or natural feature that could stand on that island. See [Matching notes to landmarks](#matching-notes-to-landmarks).
+**Aim:** islands that look completely different from each other, such as a zombie town, a cozy farm, a space base, or a medieval village. Every landmark should be easy to recognize at a glance, with bold colors and a clear outline.
 
-**Aim:** the warmth of games like Dorfromantik, with small, rounded, distinct models. Use its mood as inspiration. Don't copy its models or use its files.
+Art comes from two places: a small set included with the plugin, and packs you add yourself.
 
-### Free libraries
+### The included set
 
-All three are listed as CC0, meaning free to use, change, and share without credit.
+About 60 landmarks in five themes. Every pack must be CC0, which means free to use, change, and share without credit.
 
-| Library | What it offers | Best for |
+| Theme | Source | License |
 |---|---|---|
-| [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) | More than 200 hex tiles, buildings, and props, including windmills, trees, mountains, rivers, and coasts | The main style |
-| [Kenney Hexagon Kit](https://kenney.nl/assets/hexagon-kit) | About 70 models, also hexagonal | More buildings and terrain |
-| [Kenney Nature Kit](https://kenney.nl/assets/nature-kit) and [Pirate Kit](https://kenney.nl/assets/pirate-kit) | 330 and 70 models, with ships, trees, and rocks | Natural landmarks, and a start on a tropical theme |
+| Medieval and nature | [KayKit Medieval Hexagon Pack](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0), drawn again at the new angle, and [Isometric Medieval Pack](https://artyom-zagorskiy.itch.io/isometric-medieval-pack) | KayKit's file checked. The other's page says CC0. |
+| Hand-drawn town | [Sketch Town](https://kenney-assets.itch.io/sketch-town) | Page says CC0 |
+| Modern suburb | [Isometric Suburban Pack](https://buggystudio.itch.io/isometric-suburban-pack) | The author says CC0 in a comment |
+| Spooky | [KayKit Halloween Bits](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0) | Not checked yet |
+| Space | [KayKit Space Base Bits](https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0) | Not checked yet |
 
-**Recommendation:** start with KayKit alone, so everything matches. Add Kenney models only where they look right beside it.
+**Rules for choosing**
+- Read the license file inside each pack before using it. A listing or comment isn't enough.
+- Prefer buildings and large props. Floor tiles don't make memorable landmarks.
+- Show every candidate at phone size, in light and dark mode. The maintainer picks. Cut anything hard to recognize.
+- By default, include no AI-made art. You can still add AI-made packs yourself.
 
-**Gaps**
-- I didn't find a CC0 volcanic hex set. That theme may need recolored rocks and a few custom models.
-- These packs lean medieval, which now helps, because everything looks like one world. Leave out military buildings, which suit few notes.
-- The KayKit files are opened, rendered, and in use. I have only read the listings for the others.
+**Gap:** I found no CC0 hell or volcanic pack. That theme has to come from your own packs.
+
+### Your own packs
+
+**Why not include more?** I read the pages of 36 free and paid itch.io packs. Most allow using the art in a project but not sharing the files. A public repository and a plugin download would share them. If you add a pack yourself, the files stay in your vault.
+
+**Finding packs:** itch.io has no API for searching. Its [documented API](https://github.com/itchio/itch.io/blob/master/docs/api/serverside.md) covers only your own account and games, and the site blocks automated visits. Save packs you like as bookmarks, then download them by hand. The plugin never downloads art.
+
+### Where your packs are kept
+
+**You choose the art folder in settings.** It can be any folder in your vault, including one inside the plugin's own folder. The default is `Archipelago art`, a normal folder in your vault.
+
+| | A normal vault folder (default) | The plugin's own folder |
+|---|---|---|
+| **Example** | `Archipelago art/` | `.obsidian/plugins/archipelago/art/` |
+| **Adding packs on Android** | Any file manager | The folder is hidden. You have to [turn on hidden files](https://obsidian.md/help/configuration-folder) first. |
+| **Obsidian Sync** | Images [sync by default](https://obsidian.md/help/sync/settings), up to 5 MB each on the Standard plan | Not confirmed. The help pages say plugins can sync, but not whether extra files in their folders do. Test before relying on it. |
+| **Removing the plugin** | Your packs stay | Your packs may be deleted with it. Not tested. |
+| **Seeing new pictures** | The plugin notices them | You select **Refresh** |
+| **Clutter** | Pictures appear in Obsidian's file list and search | Nothing appears |
+
+The plugin's own folder is tidier, and [Iconize](https://github.com/FlorianWoelki/obsidian-iconize/blob/main/docs/guide/icon-packs.md) keeps its icon packs that way. It isn't the default because adding packs on a phone is harder, and losing them would leave a map full of missing pictures.
+
+The folder must be inside the vault. A folder elsewhere on a computer wouldn't exist on your phone.
 
 ### How the art reaches the map
 
-Turn each model into a flat image once, from the same isometric angle and with the same lighting. The images are packed inside `main.js`, because Obsidian doesn't install separate image files. This avoids a 3D engine and keeps the plugin light on a phone. Structures, surroundings, and colors are stored separately and drawn together, so 600 looks don't need 600 images.
+- **Included art** is packed inside `main.js`, because Obsidian doesn't install separate image files. 3D models are turned into flat images once, from the same angle and with the same lighting.
+- **Your own packs** are read from the art folder when needed.
+- **All art uses the 2:1 angle,** the most common one for isometric packs. Pictures made for a different angle still work, but look a little off.
+- **Pixel art is enlarged without blurring.** Each pack has a setting for this.
 
 ## 12. Storage and technical design
 
 | Data | Location | If it is lost |
 |---|---|---|
 | Everything about a realm: places, islands, landmarks, "why here" lines, folders, colors, hidden notes, and notes left out of walks | One Markdown file per realm, such as `Garden realm.md` | The layout is gone, unless your vault backup has it |
+| The art folder's location, and each pack's size and ground position | The plugin's `data.json` | You choose the folder and sizes again. The map is fine. |
+| Your art packs | The art folder | Notes keep their places and show "Missing picture" until you add the pack again. |
 | Walk results | The plugin's `data.json` | Your history is gone. The map is fine. |
 
 The harbor is worked out from the realm's folders minus placed and hidden notes, so it can't become outdated.
@@ -646,11 +736,13 @@ archipelago: realm
 folders: [Garden]
 ---
 ```archipelago
-{"island":"i1","name":"History","at":[12,4]}
-{"id":"k3f9","note":"Garden/Beekeeping.md","on":"i1","at":[0,1],"landmark":"mill/pond/red","why":"Busy all day, like a hive"}
-{"id":"p7c2","note":"Garden/Compost.md","on":"i1","at":[1,1],"landmark":"oak/rocks/green"}
+{"island":"i1","name":"History","at":[12,4],"theme":"medieval"}
+{"id":"k3f9","note":"Garden/Beekeeping.md","on":"i1","at":[0,1],"landmark":"medieval/mill","why":"Busy all day, like a hive"}
+{"id":"p7c2","note":"Garden/Compost.md","on":"i1","at":[1,1],"landmark":"my:Dead Town/houses/shed.png"}
 ```
 ````
+
+A landmark from your own packs is saved as its pack and picture name, without the art folder's location. That is why you can move the folder without breaking the map.
 
 **Why this format**
 
@@ -665,7 +757,9 @@ folders: [Garden]
 - **TypeScript and the browser's 2D canvas,** with no 3D engine and no libraries shipped in the MVP.
 - **Each save changes only the affected lines in the newest file,** using Obsidian's `Vault.process`.
 - **Lines the plugin doesn't recognize are kept.**
-- **Position is separate from drawing.** The view and art can change later without moving anything.
+- **Position is separate from drawing.** The art can change later without moving anything.
+- **Square maps are a new format.** The plugin says so if you open a map from the hexagon prototype, and leaves the file unchanged.
+- **Files in a hidden art folder** can't be read through Obsidian's usual vault functions, so the plugin uses its lower-level file access for them.
 - **Autocomplete uses Obsidian's own suggestion and fuzzy search features.**
 - **Leave room for later:** an island can accept a linked folder, and a tile can accept a height.
 
@@ -695,8 +789,13 @@ The plugin collects no usage data. These come from your own testing and automate
 | **"Why here" feels like homework** | It's optional everywhere. Drop it if you don't use it in the prototype. |
 | **Practicing "Both" hides what went wrong** | Record place and content separately. |
 | **You rate yourself too kindly** | Reveal comes before rating. Place is scored automatically. |
-| **Landmarks look alike or don't suit the notes** | Look at the prototype's set at phone size before choosing the rest. |
+| **Landmarks look alike or don't suit the notes** | Look at every candidate at phone size before including it. Let people add their own. |
 | **Too many realms weaken the effect** | Start with one. Add a second only when the first feels familiar. |
+| **Packs look wrong together,** with different scales or sharpness | Set the size and sharpness per pack. Suggest one theme per island. |
+| **Someone publishes a vault with art that can't be shared** | Warn in settings and the README. Keep all packs in one folder, so it's easy to leave out. |
+| **An included pack turns out not to be CC0** | Read each license file, and keep a copy of it beside the art. |
+| **Many large pictures slow down a phone** | Load only what's used, shrink large pictures in memory, and test with 500 notes. |
+| **Collecting art replaces taking notes** | The included set works without any setup. |
 | **Decorating replaces practicing** | Keep decoration out of the MVP. |
 
 ### Red team: practicing where, what, or both
@@ -721,14 +820,16 @@ Offering all three is worthwhile, because they are different skills. In some stu
 3. *You:* Do you use "why here," and does it help?
 4. *Engineering:* Do phone gestures work without opening the sidebars?
 5. *Design:* Do the landmarks stay distinct at phone size?
-6. *Engineering:* How large does the art make the plugin?
+6. *Engineering:* Does Obsidian Sync copy extra files in a plugin's folder, and does removing a plugin delete them?
 
 **Answer later**
 
-7. *Design:* Do Kenney and KayKit models look right together?
+7. *You:* Is one theme per island the right default, or do mixed islands work better for you?
 8. *You:* Are "Archipelago" and "realm" the right names?
 
 ## 16. Prototype
+
+The first prototype is built. The [art trial](#art-trial) changes its tiles and landmarks before anyone runs the test.
 
 The prototype answers one question: **does placing notes on a map and walking them help you remember, and do you enjoy it?** Everything else waits.
 
@@ -736,9 +837,9 @@ The prototype answers one question: **does placing notes on a map and walking th
 
 | Part | In the prototype | Left out for now |
 |---|---|---|
-| **Realm** | One, from one folder | Several realms, colors, and themes |
+| **Realm** | One, from one folder | Several realms and sea colors |
 | **Placing** | The next note is always in your hand. Tap a space. Skip and undo. | Peek, previewing the next two, hiding notes, and linked-note hints |
-| **Landmarks** | About 24 structures, with color if the pack allows it | Surroundings and a searchable gallery. You tap through choices. |
+| **Landmarks** | 24 KayKit structures now. The art trial adds five themes and your own packs. | A searchable gallery |
 | **"Why here"** | Yes | |
 | **Moving** | Drag a note or a whole island | Groups, joining, and splitting |
 | **Finding** | Tap a landmark, then **Open note** | Search, **Show on map**, list view, and creating notes on the map |
@@ -761,6 +862,20 @@ The prototype answers one question: **does placing notes on a map and walking th
 | A copy of your vault, or a small test vault | Recommended for the first run |
 
 **Installing it:** copy `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/archipelago/` in your vault, then turn it on in Obsidian's settings.
+
+### Art trial
+
+This happens on a separate `square-grid` branch, so the first prototype keeps working.
+
+1. **Switch to squares.** Maps from the first version won't open in this one.
+2. **Choose the included set.** *Stop here so the maintainer can pick the art.*
+3. **Add your own packs,** including the art folder setting. *Stop here to try it on a phone.*
+4. **Add island themes.**
+5. **Cut up picture sheets.**
+
+**Not in the trial:** automatic scenery, landmark sizes, link trails, landmarks that cover several tiles, animation, and 3D or voxel files.
+
+**Wait to place real notes or start the test** until the trial is done, because maps won't carry over.
 
 ### The test
 
@@ -791,7 +906,7 @@ There is no deadline, so each phase ends when its test passes.
 
 **Phase 1: Prototype**
 - Try phone gestures and the look of the art first, because either could change the plan.
-- Then build the rest of section 16 and run the test.
+- Finish the art trial, then run the test.
 - **Continue if** the rule above says so.
 
 **Phase 2: A map you can rely on**
@@ -799,7 +914,7 @@ There is no deadline, so each phase ends when its test passes.
 - **Continue if** nothing moves by itself during two weeks of real use.
 
 **Phase 3: Complete the MVP**
-- Surroundings, the landmark gallery, **Both**, walk filters, the list view, and keyboard and screen reader support.
+- The searchable landmark gallery, **Both**, walk filters, the list view, and keyboard and screen reader support.
 - **Continue if** you still use it in week 4.
 
 **Phase 4: Share it**
@@ -813,7 +928,8 @@ There is no deadline, so each phase ends when its test passes.
 
 - [Method of loci review, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12514325/): the method helped recall, but the authors rated the evidence low to very low quality.
 - [Visual overview study, 2019](https://dl.acm.org/doi/fullHtml/10.1145/3290605.3300521): seeing the whole space improved spatial memory on wall displays.
-- [Irregular vs. tidy layouts, 2023 preprint](https://arxiv.org/abs/2308.12201): people remembered more locations from irregular layouts 1 and 3 days later. It did not test hexagons.
+- [Irregular vs. tidy layouts, 2023 preprint](https://arxiv.org/abs/2308.12201): people remembered more locations from irregular layouts 1 and 3 days later. It did not test tile shapes. This is why islands have ragged edges and gaps.
+- [Square and hexagonal map grids, 2019 abstract](https://ica-abs.copernicus.org/articles/1/196/2019/): grid lines improved memory for places on maps with either shape. I read only a search summary. I found no study showing that one shape is better.
 - [Testing vs. rereading, 2014](https://pubmed.ncbi.nlm.nih.gov/25150680/): a review of studies on recalling information instead of rereading it. This is why titles are hidden first.
 - [Practicing a route on a map, 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12028561/): practice improved navigating forward but made going backward worse. This is why walks vary their start and direction.
 - [Expected vs. unexpected locations](https://pmc.ncbi.nlm.nih.gov/articles/PMC11179179/): people recalled locations more accurately when objects were where they'd expect them. This supports landmarks that fit their world.
