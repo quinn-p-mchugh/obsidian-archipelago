@@ -190,9 +190,10 @@ test('tapping the top of a tall landmark selects it, not the tile behind', async
 	const title = await page.evaluate(() => {
 		const { store } = window.plugin;
 		const front = [...store.realm.notes.values()][2];
-		store.edit(new Map([[front.id, { ...front, landmark: 'castle/red' }]]));
+		store.edit(new Map([[front.id, { ...front, landmark: 'medieval/Castle' }]]));
 		return front.note.split('/').at(-1).replace('.md', '');
 	});
+	await page.waitForFunction(() => window.plugin.images.landmark('medieval/Castle'));
 	const { x, y } = await pointAt(page, 1, 1);
 	const zoom = await page.evaluate(() => window.view.map.view.zoom);
 	await page.mouse.click(x, y - 105 * zoom);
@@ -416,7 +417,7 @@ test('500 notes draw quickly', async () => {
 			note: `Notes/${index}.md`,
 			on: island.island,
 			at: [(index % 25) - 12, Math.floor(index / 25) - 9],
-			landmark: 'cottage/red',
+			landmark: 'medieval/Cottage',
 		}));
 		store.edit(new Map(lines.map((line) => [line.id, line])));
 		const { map } = window.view;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
 	addTime,
@@ -15,13 +15,11 @@ import {
 	scoreRemembered,
 	STEPS,
 } from '../../src/core/comparison';
+import { INCLUDED } from 'archipelago:packs';
 import {
-	changeColor,
-	changeStructure,
-	COLORS,
-	joinLandmark,
-	STRUCTURES,
-	structureOf,
+	describeLandmark,
+	packOf,
+	STARTERS,
 	suggestLandmark,
 } from '../../src/core/landmarks';
 import { emptyRealm } from '../../src/core/realm';
@@ -77,36 +75,46 @@ test('a walk sums up its ratings and offers the rest again', () => {
 	assert.deepEqual(walk.needPractice, ['b', 'c']);
 });
 
-test('every landmark has a picture', () => {
-	for (const structure of STRUCTURES) {
-		for (const color of COLORS) {
-			const name = joinLandmark(structure, color).replace('/', '-');
-			assert.ok(existsSync(`assets/art/${name}.webp`), name);
+test('every included pack is credited, has ground, and keeps its license', () => {
+	const credits = readFileSync('CREDITS.md', 'utf8');
+	for (const pack of INCLUDED) {
+		assert.ok(pack.tile, pack.name);
+		for (const credit of pack.credits) {
+			assert.ok(credits.includes(`[${credit.title}](${credit.link})`));
+			assert.ok(credits.includes(`[${credit.creator}]`));
 		}
+		const files = readdirSync(`art/${pack.id}`);
+		assert.ok(files.some((name) => name.startsWith('License')), pack.name);
 	}
 });
 
-test('no structure is suggested twice until all have been used', () => {
-	let realm = emptyRealm();
+test('landmarks for notes added in Canvas exist', () => {
+	const ids = INCLUDED.flatMap(({ pictures }) => pictures.map(({ id }) => id));
+	for (const id of STARTERS) assert.ok(ids.includes(id), id);
+});
+
+test('landmarks are named after their files', () => {
+	assert.equal(describeLandmark('my:Dead Town/houses/old_shed.png'), 'Old shed');
+	assert.equal(describeLandmark('halloween/Jack-o-lantern'), 'Jack-o-lantern');
+});
+
+test('suggestions stay in the last pack and use each picture once', () => {
+	const space = packOf(INCLUDED, 'space/Dome');
+	assert.ok(space);
+	assert.match(suggestLandmark(emptyRealm(), INCLUDED), /^medieval\//);
 	const random = seededRandom(5);
-	const used = new Set<string>();
-	STRUCTURES.forEach((_, index) => {
-		const landmark = suggestLandmark(realm, random);
-		used.add(structureOf(landmark)?.id ?? '');
+	const used = new Set(['space/Dome']);
+	let realm = realmWith();
+	for (let index = 0; index < space.pictures.length; index++) {
+		const landmark = index
+			? suggestLandmark(realm, INCLUDED, random)
+			: 'space/Dome';
+		used.add(landmark);
 		realm = place(realm, `${index}.md`, index * 3, 0);
 		const { id } = noteAt(realm, `${index}.md`);
 		realm = apply(realm, updateNote(realm, id, { landmark }));
-	});
-	assert.equal(used.size, STRUCTURES.length);
-});
-
-test('landmark buttons go all the way around and back', () => {
-	let landmark = 'cottage/red';
-	STRUCTURES.forEach(() => (landmark = changeStructure(landmark, 1)));
-	assert.equal(structureOf(landmark)?.id, 'cottage');
-	assert.equal(changeStructure('cottage/blue', -1), 'woods');
-	assert.equal(changeColor('cottage/yellow'), 'cottage/blue');
-	assert.equal(changeColor('oak'), 'oak');
+	}
+	assert.deepEqual([...used].sort(), space.pictures.map(({ id }) => id).sort());
 });
 
 test('a comparison splits 48 different notes in half', () => {

@@ -26,6 +26,8 @@ export class TFile {
 	constructor(
 		public path: string,
 		public text: string,
+		/** Set for pictures. */
+		public bytes: ArrayBuffer | null = null,
 	) {}
 }
 
@@ -33,9 +35,54 @@ export class TFolder {
 	constructor(public path: string) {}
 }
 
+/** Reads files without going through the vault's list. */
+class Adapter {
+	constructor(private readonly files: readonly TFile[]) {}
+
+	async exists(path: string): Promise<boolean> {
+		return this.files.some(
+			(file) => file.path === path || file.path.startsWith(`${path}/`),
+		);
+	}
+
+	async list(folder: string): Promise<{ files: string[]; folders: string[] }> {
+		const inside = this.files
+			.map(({ path }) => path)
+			.filter((path) => path.startsWith(`${folder}/`))
+			.map((path) => path.slice(folder.length + 1).split('/'));
+		const names = (isFolder: boolean): string[] => [
+			...new Set(
+				inside
+					.filter((parts) => parts.length > 1 === isFolder)
+					.map(([name]) => `${folder}/${name}`),
+			),
+		];
+		return { files: names(false), folders: names(true) };
+	}
+
+	async read(path: string): Promise<string> {
+		return this.find(path).text;
+	}
+
+	async readBinary(path: string): Promise<ArrayBuffer> {
+		return this.find(path).bytes ?? new ArrayBuffer(0);
+	}
+
+	getResourcePath(path: string): string {
+		return URL.createObjectURL(new Blob([this.find(path).bytes ?? '']));
+	}
+
+	private find(path: string): TFile {
+		const file = this.files.find((item) => item.path === path);
+		if (!file) throw new Error(`No file at ${path}.`);
+		return file;
+	}
+}
+
 /** Files in memory. */
 class Vault extends Events {
 	readonly files: TFile[] = [];
+	readonly adapter = new Adapter(this.files);
 	/** Set by tests to make the next save fail. */
 	shouldFail = false;
 
@@ -65,6 +112,10 @@ class Vault extends Events {
 		this.files.push(file);
 		this.trigger('create', file);
 		return file;
+	}
+
+	async createFolder(path: string): Promise<void> {
+		await this.create(`${path}/.keep`, '');
 	}
 
 	async read(file: TFile): Promise<string> {
@@ -222,6 +273,7 @@ export class Scope {
 
 export class Plugin extends Component {
 	saved: unknown = null;
+	settingTab: PluginSettingTab | null = null;
 
 	constructor(readonly app: App) {
 		super();
@@ -245,6 +297,10 @@ export class Plugin extends Component {
 	addRibbonIcon(): void {}
 
 	addCommand(): void {}
+
+	addSettingTab(tab: PluginSettingTab): void {
+		this.settingTab = tab;
+	}
 }
 
 export class Modal {
@@ -336,4 +392,118 @@ export function getFrontMatterInfo(text: string): {
 		frontmatter: match?.[1] ?? '',
 		contentStart: match?.[0].length ?? 0,
 	};
+}
+
+export function normalizePath(path: string): string {
+	return path.split('/').filter(Boolean).join('/');
+}
+
+export function debounce(action: () => void, delay: number): () => void {
+	let timer = 0;
+	return () => {
+		window.clearTimeout(timer);
+		timer = window.setTimeout(action, delay);
+	};
+}
+
+export abstract class PluginSettingTab {
+	readonly containerEl = createEl('div', { cls: 'vertical-tab-content' });
+
+	constructor(readonly app: App) {}
+
+	abstract display(): void;
+}
+
+/** One form control, with the methods that the plugin uses. */
+class Control {
+	constructor(readonly inputEl: HTMLInputElement) {}
+
+	getValue(): string {
+		return this.inputEl.value;
+	}
+
+	setValue(value: string | number | boolean): this {
+		if (typeof value === 'boolean') this.inputEl.checked = value;
+		else this.inputEl.value = String(value);
+		return this;
+	}
+
+	setLimits(min: number, max: number, step: number): this {
+		Object.assign(this.inputEl, { min, max, step });
+		return this;
+	}
+
+	onChange(callback: (value: never) => void): this {
+		this.inputEl.addEventListener('change', () => {
+			const { type, checked, value } = this.inputEl;
+			const result = type === 'range' ? Number(value) : value;
+			callback((type === 'checkbox' ? checked : result) as never);
+		});
+		return this;
+	}
+}
+
+export class Setting {
+	private readonly element: HTMLElement;
+	private readonly nameEl: HTMLElement;
+
+	constructor(parent: HTMLElement) {
+		this.element = parent.createDiv({ cls: 'setting-item' });
+		this.nameEl = this.element.createDiv();
+	}
+
+	setName(name: string): this {
+		this.nameEl.setText(name);
+		return this;
+	}
+
+	setDesc(text: string): this {
+		this.element.createDiv({ text });
+		return this;
+	}
+
+	setHeading(): this {
+		this.nameEl.setAttribute('role', 'heading');
+		return this;
+	}
+
+	addText(build: (control: Control) => unknown): this {
+		return this.add('text', build);
+	}
+
+	addSlider(build: (control: Control) => unknown): this {
+		return this.add('range', build);
+	}
+
+	addToggle(build: (control: Control) => unknown): this {
+		return this.add('checkbox', build);
+	}
+
+	addButton(build: (button: FakeButton) => unknown): this {
+		build(new FakeButton(this.element.createEl('button')));
+		return this;
+	}
+
+	private add(type: string, build: (control: Control) => unknown): this {
+		const input = this.element.createEl('input', {
+			type,
+			attr: { 'aria-label': this.nameEl.textContent ?? '' },
+		});
+		build(new Control(input));
+		return this;
+	}
+}
+
+class FakeButton {
+	constructor(private readonly element: HTMLButtonElement) {}
+
+	setButtonText(text: string): this {
+		this.element.setText(text);
+		return this;
+	}
+
+	onClick(callback: () => unknown): this {
+		this.element.addEventListener('click', callback);
+		return this;
+	}
 }

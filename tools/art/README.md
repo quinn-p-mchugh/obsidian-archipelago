@@ -1,23 +1,29 @@
-# Making landmark pictures
+# Turning 3D models into pictures
 
-This turns 3D models into the flat images in `assets/art/`. You only need it to add landmarks. Every image uses the same angle, light, and tile size, so models from different packs fit together.
+The map is flat, so 3D models have to become pictures first. This draws a whole folder of them from the map's angle. You don't need it for packs that are already pictures.
 
-Put the packs side by side in one folder, then pass that folder:
+It reads glTF and GLB files. Many packs come in several formats, so look for a folder with one of those names.
+
+**Once:** install [Node.js](https://nodejs.org) 22 or newer, then run:
 
 ```bash
-git clone https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 packs/kaykit-medieval-hexagon-pack-1.0
 cd tools/art
 npm install
 npx playwright install chromium
-node render.mjs ../../packs
 ```
 
-To choose new landmarks, add them to `candidates.mjs`, then run `node render.mjs ../../packs --candidates <folder>`. This leaves the plugin's own pictures alone. It needs every pack named in that file. [The list of packs](../../docs/starter-packs.csv) has their links.
+**For each pack:** pass the folder of models, then a folder for the pictures.
 
-To add a landmark:
+```bash
+node convert.mjs "path/to/pack/glTF" "path/to/vault/Archipelago art/My pack"
+```
 
-1. Add its model to `models.mjs`, then run the command above.
-2. Add its pictures to `src/art/pictures.ts`.
-3. Add its name to the end of `STRUCTURES` in `src/core/landmarks.ts`.
+Delete the pictures you don't want, and rename the rest to what you want to call them. If the models face the wrong way, add `--turn 45`, or another number of degrees.
 
-**Never change a released picture.** People have memorized it. Check that `git status` shows only new images.
+**To make the ground,** pass the colors of its top and sides:
+
+```bash
+node convert.mjs --tile 8fbf5a,a9784c "path/to/vault/Archipelago art/My pack"
+```
+
+To include a pack with the plugin itself, use a folder in `art/` instead, and follow "Develop it" in the [main README](../../README.md#develop-it).

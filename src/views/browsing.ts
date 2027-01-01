@@ -17,7 +17,7 @@ import {
 	countNotes,
 	type MapHost,
 } from './activity';
-import { addLandmarkPicker } from './landmarkPicker';
+import { addLandmarkButton } from './landmarkButton';
 import { WalkSetup } from './walkSetup';
 
 const EXCERPT_LENGTH = 180;
@@ -167,7 +167,7 @@ export class Browsing implements Activity {
 	 */
 	private renderEditor(panel: HTMLElement, note: NoteLine): void {
 		const { store } = this.host;
-		addLandmarkPicker(panel, note.landmark, (landmark) => {
+		addLandmarkButton(panel, this.host, note.landmark, (landmark) => {
 			store.edit(updateNote(store.realm, note.id, { landmark }));
 		});
 		const place = describeLandmark(note.landmark).toLowerCase();

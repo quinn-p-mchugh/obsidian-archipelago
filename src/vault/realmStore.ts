@@ -9,7 +9,13 @@ import {
 	setFolder,
 	UnreadableRealmError,
 } from '../core/canvasFile';
-import { applyChange, followRename, renamedPath } from '../core/edits';
+import {
+	applyChange,
+	followPicture,
+	followRename,
+	renamedPath,
+} from '../core/edits';
+import { OWN } from '../core/landmarks';
 import { History } from '../core/history';
 import { type Change, emptyRealm, type Realm } from '../core/realm';
 import { findNote } from './notes';
@@ -255,10 +261,16 @@ export class RealmStore {
 	 *   newPath: Its path now.
 	 */
 	async handleRename(oldPath: string, newPath: string): Promise<void> {
+		const art = `${this.data.current.artFolder}/`;
 		await this.data.followRename(oldPath, newPath);
 		this.history.followRename(oldPath, newPath);
 		if (this.status !== 'ready') return;
 		this.apply(followRename(this.realm, oldPath, newPath));
+		if (oldPath.startsWith(art) && newPath.startsWith(art)) {
+			const oldId = OWN + oldPath.slice(art.length);
+			const newId = OWN + newPath.slice(art.length);
+			this.apply(followPicture(this.realm, oldId, newId));
+		}
 		const folder = renamedPath(this.folder, oldPath, newPath);
 		if (folder !== this.folder) await this.changeFolder(folder);
 	}

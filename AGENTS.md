@@ -7,7 +7,9 @@ An Obsidian plugin that turns notes into landmarks on small islands. Read the [R
 - **Nothing moves unless the person moves it.** Never shift a placed note, not even to fix a conflict.
 - **Never change a note.** The plugin writes only to the realm file and its own `data.json`.
 - **Never overwrite a realm file that can't be read,** and keep lines you don't recognize.
-- **Never rename a landmark ID or change a released picture.** People memorize them. Add new ones instead.
+- **Never rename or change a released picture in `art/`.** People memorize them, and its name is its ID. Add new ones instead.
+- **A folder is a pack, and a picture is a landmark.** Don't add lists of pictures to the code.
+- **Credit every creator** in the pack's `pack.json`. The build writes `CREDITS.md` from it.
 - **`src/core/` must not import `obsidian` or touch the page.** That keeps it easy to test.
 - **Edits return a `Change`** and leave the realm alone. `RealmStore.edit` applies, saves, and remembers them for undo.
 - **Document every function** with a comment that says what it does, then `Args:` and `Returns:` where they apply. Keep functions small, with one job each.

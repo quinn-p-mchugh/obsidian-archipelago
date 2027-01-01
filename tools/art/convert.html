@@ -1,0 +1,233 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Landmark renderer</title>
+<script type="importmap">
+	{ "imports": { "three": "/three/build/three.module.js" } }
+</script>
+<script type="module">
+	import * as THREE from 'three';
+	import { GLTFLoader } from '/three/examples/jsm/loaders/GLTFLoader.js';
+
+	// Twice the size on the map, so that large previews are sharp.
+	const PIXELS_PER_UNIT = 192;
+	const SIZE = 512;
+	/** Where the middle of the ground falls. */
+	const ANCHOR_Y = 352;
+	// Looking down at 30 degrees makes a square twice as wide as it is tall.
+	const ELEVATION = (30 * Math.PI) / 180;
+	const TILE_SIDE = 480 / PIXELS_PER_UNIT / Math.SQRT2;
+	const TILE_DEPTH = 0.2;
+	/** How much of its tile a landmark fills, and the room above the anchor. */
+	const FIT = { side: TILE_SIDE * 0.86, above: (ANCHOR_Y - 8) / PIXELS_PER_UNIT };
+
+	const renderer = new THREE.WebGLRenderer({
+		alpha: true,
+		antialias: true,
+		preserveDrawingBuffer: true,
+	});
+	renderer.setPixelRatio(1);
+	renderer.setSize(SIZE, SIZE);
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+	/**
+	 * Builds the one camera every image uses.
+	 *
+	 * Returns:
+	 *   An orthographic camera whose origin lands on the anchor.
+	 */
+	function buildCamera() {
+		const half = SIZE / 2 / PIXELS_PER_UNIT;
+		const shift = (ANCHOR_Y - SIZE / 2) / PIXELS_PER_UNIT;
+		const camera = new THREE.OrthographicCamera(
+			-half,
+			half,
+			half + shift,
+			-half + shift,
+			0.1,
+			50,
+		);
+		camera.position.set(
+			0,
+			10 * Math.sin(ELEVATION),
+			10 * Math.cos(ELEVATION),
+		);
+		camera.lookAt(0, 0, 0);
+		return camera;
+	}
+
+	/**
+	 * Adds light from the upper left, with soft shadows.
+	 *
+	 * Args:
+	 *   scene: The scene to light.
+	 */
+	function addLights(scene) {
+		scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a58c, 1.7));
+		const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
+		sun.position.set(-4, 7, 4);
+		sun.castShadow = true;
+		sun.shadow.mapSize.set(2048, 2048);
+		sun.shadow.radius = 4;
+		sun.shadow.bias = -0.0005;
+		sun.shadow.normalBias = 0.02;
+		Object.assign(sun.shadow.camera, {
+			left: -2,
+			right: 2,
+			top: 2,
+			bottom: -2,
+		});
+		scene.add(sun);
+	}
+
+	/**
+	 * Adds an invisible floor that only shows the landmark's shadow.
+	 *
+	 * Args:
+	 *   scene: The scene to add it to.
+	 */
+	function addShadowFloor(scene) {
+		const floor = new THREE.Mesh(
+			new THREE.PlaneGeometry(TILE_SIDE, TILE_SIDE),
+			new THREE.ShadowMaterial({ opacity: 0.25 }),
+		);
+		floor.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
+		floor.receiveShadow = true;
+		scene.add(floor);
+	}
+
+	/**
+	 * Loads a model, turns it, and stands it in the middle of a tile.
+	 *
+	 * Args:
+	 *   path: The model's path inside its folder.
+	 *   turn: Which way it faces, in degrees.
+	 *
+	 * Returns:
+	 *   The model, sized to fit the tile.
+	 */
+	async function loadModel(path, turn) {
+		const { scene: model } = await new GLTFLoader().loadAsync(
+			`/models/${path}`,
+		);
+		const box = new THREE.Box3().setFromObject(model);
+		const size = box.getSize(new THREE.Vector3());
+		const middle = box.getCenter(new THREE.Vector3());
+		// The back corner is drawn higher up, so it uses some of the height.
+		const back = ((size.x + size.z) / 2) * Math.SQRT1_2;
+		const above =
+			size.y * Math.cos(ELEVATION) + back * Math.sin(ELEVATION);
+		model.position.sub(new THREE.Vector3(middle.x, box.min.y, middle.z));
+		const holder = new THREE.Group();
+		holder.add(model);
+		holder.scale.setScalar(
+			Math.min(
+				FIT.side / Math.max(size.x, size.z),
+				FIT.above / above,
+			),
+		);
+		holder.rotation.y = (turn * Math.PI) / 180;
+		holder.traverse((part) => {
+			part.castShadow = true;
+			part.receiveShadow = true;
+		});
+		return holder;
+	}
+
+	/**
+	 * Builds a square piece of ground. Its top is level with the anchor, and
+	 * has a faint edge, so that you can tell tiles apart.
+	 *
+	 * Args:
+	 *   ground: The colors of its `top` and `side`.
+	 *
+	 * Returns:
+	 *   The tile.
+	 */
+	function buildTile({ top, side }) {
+		const paint = (color) => new THREE.MeshLambertMaterial({ color });
+		const edge = new THREE.Color(top).multiplyScalar(0.86);
+		const layer = (height, color, y, side = TILE_SIDE) => {
+			const mesh = new THREE.Mesh(
+				new THREE.BoxGeometry(side, height, side),
+				paint(color),
+			);
+			mesh.position.y = y - height / 2;
+			mesh.rotation.y = Math.PI / 4;
+			return mesh;
+		};
+		const tile = new THREE.Group();
+		const turf = TILE_DEPTH * 0.35;
+		tile.add(
+			layer(0.01, top, 0.005, TILE_SIDE * 0.965),
+			layer(turf, edge, 0),
+			layer(TILE_DEPTH - turf, side, -turf),
+		);
+		return tile;
+	}
+
+	/**
+	 * Draws a scene and cuts off the empty edges.
+	 *
+	 * Args:
+	 *   scene: The scene.
+	 *
+	 * Returns:
+	 *   A WebP picture as a data URL.
+	 */
+	function draw(scene) {
+		renderer.render(scene, buildCamera());
+		const canvas = new OffscreenCanvas(SIZE, SIZE);
+		const context = canvas.getContext('2d');
+		context.drawImage(renderer.domElement, 0, 0);
+		const { data } = context.getImageData(0, 0, SIZE, SIZE);
+		let [left, top, right, bottom] = [SIZE, SIZE, 0, 0];
+		for (let index = 0; index < SIZE * SIZE; index++) {
+			if (!data[index * 4 + 3]) continue;
+			const [x, y] = [index % SIZE, Math.floor(index / SIZE)];
+			left = Math.min(left, x);
+			right = Math.max(right, x + 1);
+			top = Math.min(top, y);
+			bottom = Math.max(bottom, y + 1);
+		}
+		if (right <= left) throw new Error('The picture is empty.');
+		const cut = document.createElement('canvas');
+		cut.width = right - left;
+		cut.height = bottom - top;
+		cut.getContext('2d').drawImage(canvas, -left, -top);
+		return cut.toDataURL('image/webp', 0.85);
+	}
+
+	/**
+	 * Draws one model.
+	 *
+	 * Args:
+	 *   input: The model's `path` and `turn`.
+	 *
+	 * Returns:
+	 *   A WebP picture as a data URL.
+	 */
+	window.drawModel = async ({ path, turn }) => {
+		const scene = new THREE.Scene();
+		addLights(scene);
+		addShadowFloor(scene);
+		scene.add(await loadModel(path, turn));
+		return draw(scene);
+	};
+
+	/**
+	 * Draws a ground tile.
+	 *
+	 * Args:
+	 *   ground: The colors of its `top` and `side`.
+	 *
+	 * Returns:
+	 *   A WebP picture as a data URL.
+	 */
+	window.drawTile = (ground) => {
+		const scene = new THREE.Scene();
+		addLights(scene);
+		scene.add(buildTile(ground));
+		return draw(scene);
+	};
+</script>

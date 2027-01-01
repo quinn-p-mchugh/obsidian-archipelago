@@ -5,6 +5,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import esbuild from 'esbuild';
+import { packsPlugin } from './packs.mjs';
 
 const SOURCE = 'tests/core';
 const OUTPUT = '.test-build/core';
@@ -13,6 +14,7 @@ const files = readdirSync(SOURCE).filter((name) => name.endsWith('.test.ts'));
 await esbuild.build({
 	entryPoints: files.map((name) => join(SOURCE, name)),
 	bundle: true,
+	plugins: [packsPlugin],
 	format: 'esm',
 	platform: 'node',
 	outdir: OUTPUT,

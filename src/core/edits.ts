@@ -352,3 +352,29 @@ export function followRename(
 	}
 	return change;
 }
+
+/**
+ * Follows a renamed or moved picture in the art folder.
+ *
+ * Args:
+ *   realm: The current realm.
+ *   oldId: The landmark, or the start of it for a folder, before.
+ *   newId: The same part now.
+ *
+ * Returns:
+ *   The change, which is empty if no placed note uses it.
+ */
+export function followPicture(
+	realm: Realm,
+	oldId: string,
+	newId: string,
+): Change {
+	const change = new Map<string, Line>();
+	for (const note of realm.notes.values()) {
+		const landmark = renamedPath(note.landmark, oldId, newId);
+		if (landmark !== note.landmark) {
+			change.set(note.id, { ...note, landmark });
+		}
+	}
+	return change;
+}

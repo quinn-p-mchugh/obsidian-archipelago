@@ -61,7 +61,11 @@
 			.modal {
 				position: fixed;
 				z-index: 5;
-				inset: 5% max(5%, calc(50% - 300px)) auto;
+				top: 5%;
+				left: 50%;
+				box-sizing: border-box;
+				width: min(600px, 90vw);
+				transform: translateX(-50%);
 				max-height: 85%;
 				padding: 20px;
 				overflow: auto;

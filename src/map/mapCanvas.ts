@@ -243,7 +243,7 @@ export class MapCanvas {
 	}
 
 	/** Draws on the next frame, once, however often it is called. */
-	private requestDraw(): void {
+	requestDraw(): void {
 		if (this.frameRequest) return;
 		this.frameRequest = window.requestAnimationFrame((now) => {
 			this.frameRequest = 0;

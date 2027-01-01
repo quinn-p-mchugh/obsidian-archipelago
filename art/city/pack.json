@@ -1,0 +1,15 @@
+{
+	"name": "City",
+	"credits": [
+		{
+			"title": "KayKit: City Builder Bits",
+			"link": "https://kaylousberg.itch.io/city-builder-bits",
+			"creator": "Kay Lousberg",
+			"creatorLink": "https://www.kaylousberg.com",
+			"supportLink": "https://www.patreon.com/kaylousberg",
+			"license": "CC0 1.0",
+			"licenseLink": "https://creativecommons.org/publicdomain/zero/1.0/",
+			"changes": "The 3D models were drawn as flat pictures. Nothing else was changed."
+		}
+	]
+}

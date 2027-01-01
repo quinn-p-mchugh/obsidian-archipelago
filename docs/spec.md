@@ -1,6 +1,6 @@
 # Archipelago: MVP spec, version 4
 
-*Working title. The first [prototype](#16-prototype) is built. Square tiles and Canvas files are built on the `square-grid` branch. The themes, gallery, and art packs described here are planned, not built.*
+*Working title. The first [prototype](#16-prototype) is built. Square tiles, Canvas files, the landmark gallery, and art packs are built on the `square-grid` branch.*
 
 **What it is:** an Obsidian plugin that turns notes into landmarks on small islands. You place every note yourself, it stays where you put it, and you practice recalling it with the titles hidden.
 
@@ -11,8 +11,9 @@ Trying the prototype showed that the art matters more than expected. One style w
 | Change | Why |
 |---|---|
 | **You can add your own art packs,** from a folder you choose. | It allows nearly unlimited variety. Most free packs may be used but not shared, so the plugin can't include them. See [section 11](#11-art). |
-| **The plugin includes about 60 landmarks in several themes,** all CC0. | It works right away, and the public repository holds only art that may be shared. |
-| **Each island can have its own theme.** Any landmark can go anywhere. | Islands that look different should be easier to tell apart. |
+| **The plugin includes about 100 landmarks in seven themes,** all CC0. | It works right away, and the public repository holds only art that may be shared. |
+| **A folder is a pack, and a picture is a landmark.** Included art and your own follow the same rule. | The maintainer can add art without writing code. |
+| **Each pack has its own ground.** Any landmark can go anywhere. | Islands that look different should be easier to tell apart. |
 | **Tiles are squares instead of hexagons.** | Nearly all the packs I read that give a tile size use square 2:1 tiles. I found no evidence that either shape is better for memory. |
 | **Maps are saved as Obsidian Canvas files again.** | The map should open in plain Obsidian, without the plugin. This gives up automatic merging. See [section 12](#12-storage-and-technical-design). |
 | **Landmarks are whole pictures.** They are no longer built from a structure, surroundings, and a color. | Pictures from other packs can't be taken apart. |
@@ -158,9 +159,8 @@ The plugin avoids suggesting a landmark that is already on the island.
 
 ### Island themes
 
-- A new island starts with the theme you used last. You can change it from the island's menu.
-- A theme sets the ground style and which art pack the picker opens first. It doesn't limit you: any landmark can go on any island.
-- One theme per island is the default, because if every tile clashes, nothing stands out.
+- **Built so far:** each pack brings its own ground, drawn under its landmarks. The next landmark is suggested from the pack you used last, so an island keeps its style unless you choose otherwise.
+- **Still planned, if needed:** a theme for the whole island, which you can change from its menu. It wouldn't limit you, because any landmark can go on any island.
 - Changing a theme later never moves anything or swaps landmarks. The plugin first says: *"This will look different from the island you've learned."*
 
 ## 5. The screen and controls
@@ -442,18 +442,18 @@ A line shows the result before you start: *"10 notes on 2 islands."* Your choice
 
 1. In the plugin's settings, choose your **Art folder**. It starts as `Archipelago art`.
 2. Unzip a pack into its own folder there, such as `Archipelago art/Dead Town/`. Each folder is one pack, and can have folders inside it.
-3. The pack appears in the landmark gallery, named after its folder.
-4. The first time you open it, set its **size** and where its pictures **touch the ground**. A live preview shows them on a tile. The settings apply to the whole pack, and you can adjust single pictures.
+3. The pack appears in the landmark gallery, named after its folder. Each picture is sized and placed on its tile automatically.
+4. If it looks wrong, adjust the whole pack in settings: its **size**, its **height off the ground**, and whether its **pictures have their own ground**. An example shows the result.
 
 | Case | What happens |
 |---|---|
 | The art folder doesn't exist | Settings say so, and offer to create it. |
-| You change the art folder to a different one | Landmarks look for the same pack and picture names there. If some aren't found, you're told how many before the change is saved. |
+| You change the art folder to a different one | Landmarks look for the same pack and picture names there. If some aren't found, settings say how many. |
 | You move or rename the art folder inside Obsidian | The setting follows it. This works only for folders Obsidian can see, not hidden ones. |
 | You rename a pack or picture inside Obsidian | Its landmarks follow, as they do for notes. |
-| A picture is missing | The note keeps its place and shows a "Missing picture" marker. It returns when the picture does. |
+| A picture is missing | The note keeps its place and shows a question mark. It returns when the picture does. |
 | A picture is replaced by a different one with the same name | The landmark changes. Settings warn against this. |
-| A picture can't be read, or is very large | It is skipped, and you're told which one. |
+| A picture can't be read | Its landmark shows a question mark. |
 | The pack is one big sheet of pictures | A later step: enter the tile size, then choose the pieces to keep. The first version reads separate PNG files only. |
 
 ## 7. User stories
@@ -673,9 +673,9 @@ Art comes from two places: a small set included with the plugin, and packs you a
 
 ### The included set
 
-About 60 landmarks, drawn from as many themes as look good together. Every pack must be CC0, which means free to use, change, and share without credit.
+104 landmarks in seven packs: medieval, Halloween, space, city, dungeon, cozy home, and park. Every pack must be CC0, which means free to use, change, and share without credit. The plugin credits them anyway.
 
-**[The list of packs](starter-packs.csv)** has each pack's theme, creator, license, link, and where the license was checked. Its **Status** column says which packs to download first, which are optional, and which need no download. Once the art is picked, the list will record which packs were used.
+**[The list of packs](starter-packs.csv)** has each pack's theme, creator, license, link, and where the license was checked. Its **Status** column says which packs are included, which to download first, and which are optional.
 
 **Rules for choosing**
 - Use packs that are complete for free. No samples of paid packs.
@@ -683,6 +683,7 @@ About 60 landmarks, drawn from as many themes as look good together. Every pack 
 - Prefer buildings and large props. Floor tiles, food, and household objects don't make good places.
 - Prefer 3D packs when quality is equal. They can all be drawn from the same angle, in the same light.
 - Show every candidate at phone size, in light and dark mode. The maintainer picks. Cut anything hard to recognize.
+- No pack may reuse another's shapes in new colors. Hell was tried as a red version of the dungeon, and the two were too easy to confuse.
 - By default, include no AI-made art. You can still add AI-made packs yourself.
 
 **Gaps:** I found no complete CC0 pack for hell, volcanoes, candy, ancient Egypt, Japanese buildings, or steampunk. For underwater, I found fish but no scenery. Those themes have to come from your own packs, or from combining pieces of others.
@@ -691,19 +692,30 @@ About 60 landmarks, drawn from as many themes as look good together. Every pack 
 
 Choosing a landmark opens a grid of every picture, grouped under a heading for each pack.
 
-- **Order:** the island's theme comes first, then the other packs. Headings stay visible while you scroll, and a **Jump to pack** menu skips to any of them.
+- **Order:** your own packs come first. The order never changes, so you can learn where things are. It opens at the landmark you're using, and a **Jump to pack** menu skips to any pack.
 - **Search** filters every pack at once. Packs with no matches disappear.
-- **Large preview:** pointing at a picture shows a large version of it right away, with its name and pack.
+- **Large preview:** pointing at a picture shows a large version right away, with its name, pack, and creator.
 
-| How you browse | How the preview opens |
+| How you browse | How the preview changes |
 |---|---|
-| **Mouse** | Point at a picture. The preview opens above it after about 0.1 seconds, and instantly as you move to others. |
+| **Mouse** | Point at a picture. |
 | **Keyboard** | Move to a picture with the arrow keys. |
 | **Phone** | Press and hold a picture. A normal tap chooses it. |
 
-**The preview sits above the picture, not above the mouse.** If it followed the mouse, it would shake and cover the next picture. Near the top of the window, it opens below instead. Escape closes it, and it stays open if you move the mouse onto it ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus.html)).
+**The preview has its own space beside the grid,** or above it on a phone. A preview that floats above the picture would cover the row you're about to point at. This way it never hides anything, needs no delay, and has nothing to close.
 
-**Sharpness:** previews of your own packs use the original file. Included landmarks are drawn from 3D models at twice the map's size, if the plugin stays small enough. Pixel art is enlarged without blurring, because it has no larger version.
+**Sharpness:** previews of your own packs use the original file. Included landmarks are drawn at twice the map's size. Small pictures, which are usually pixel art, are enlarged without blurring.
+
+### Credits
+
+Every included pack names its creator, license, link, and what was changed. This appears in four places, all from one `pack.json` file in the pack's folder:
+
+- The gallery's preview, beside each picture.
+- The plugin's settings, with a link to support the creator.
+- `CREDITS.md`, which the build writes.
+- The pack's own license file, kept in its folder.
+
+Each folder holds pictures from one source pack, so every landmark is credited to the right one. The build stops if an included pack has incomplete credits. Your own packs can have a `pack.json` too.
 
 ### Your own packs
 
@@ -721,7 +733,7 @@ Choosing a landmark opens a grid of every picture, grouped under a heading for e
 | **Adding packs on Android** | Any file manager | The folder is hidden. You have to [turn on hidden files](https://obsidian.md/help/configuration-folder) first. |
 | **Obsidian Sync** | Images [sync by default](https://obsidian.md/help/sync/settings), up to 5 MB each on the Standard plan | Not confirmed. The help pages say plugins can sync, but not whether extra files in their folders do. Test before relying on it. |
 | **Removing the plugin** | Your packs stay | Your packs may be deleted with it. Not tested. |
-| **Seeing new pictures** | The plugin notices them | You select **Refresh** |
+| **Seeing new pictures** | The plugin notices them | They appear when you open the gallery |
 | **Clutter** | Pictures appear in Obsidian's file list and search | Nothing appears |
 
 The plugin's own folder is tidier, and [Iconize](https://github.com/FlorianWoelki/obsidian-iconize/blob/main/docs/guide/icon-packs.md) keeps its icon packs that way. It isn't the default because adding packs on a phone is harder, and losing them would leave a map full of missing pictures.
@@ -741,7 +753,7 @@ The folder must be inside the vault. A folder elsewhere on a computer wouldn't e
 |---|---|---|
 | Everything about a realm: places, islands, landmarks, "why here" lines, folders, colors, hidden notes, and notes left out of walks | One [Canvas](https://obsidian.md/canvas) file per realm, such as `Garden realm.canvas` | The layout is gone, unless your vault backup has it |
 | The art folder's location, and each pack's size and ground position | The plugin's `data.json` | You choose the folder and sizes again. The map is fine. |
-| Your art packs | The art folder | Notes keep their places and show "Missing picture" until you add the pack again. |
+| Your art packs | The art folder | Notes keep their places and show a question mark until you add the pack again. |
 | Walk results | The plugin's `data.json` | Your history is gone. The map is fine. |
 
 The harbor is worked out from the realm's folders minus placed and hidden notes, so it can't become outdated.
@@ -751,8 +763,8 @@ The harbor is worked out from the realm's folders minus placed and hidden notes,
 ```json
 {
 	"nodes":[
-		{"id":"i1","type":"group","label":"History","x":5260,"y":1740,"width":880,"height":440,"archipelago":{"origin":[12,4],"theme":"medieval"}},
-		{"id":"k3f9","type":"file","file":"Garden/Beekeeping.md","x":5280,"y":1760,"width":400,"height":400,"archipelago":{"island":"i1","landmark":"medieval/mill","why":"Busy all day, like a hive"}},
+		{"id":"i1","type":"group","label":"History","x":5260,"y":1740,"width":880,"height":440,"archipelago":{"origin":[12,4]}},
+		{"id":"k3f9","type":"file","file":"Garden/Beekeeping.md","x":5280,"y":1760,"width":400,"height":400,"archipelago":{"island":"i1","landmark":"medieval/Windmill","why":"Busy all day, like a hive"}},
 		{"id":"p7c2","type":"file","file":"Garden/Compost.md","x":5720,"y":1760,"width":400,"height":400,"archipelago":{"island":"i1","landmark":"my:Dead Town/houses/shed.png"}}
 	],
 	"edges":[],
@@ -859,7 +871,7 @@ The prototype answers one question: **does placing notes on a map and walking th
 |---|---|---|
 | **Realm** | One, from one folder | Several realms and sea colors |
 | **Placing** | The next note is always in your hand. Tap a space. Skip and undo. | Peek, previewing the next two, hiding notes, and linked-note hints |
-| **Landmarks** | 24 KayKit structures now. The art trial adds more themes, your own packs, and the landmark gallery. | |
+| **Landmarks** | 104 in seven themes, your own packs, and the landmark gallery | |
 | **"Why here"** | Yes | |
 | **Moving** | Drag a note or a whole island | Groups, joining, and splitting |
 | **Finding** | Tap a landmark, then **Open note** | Search, **Show on map**, list view, and creating notes on the map |
@@ -876,7 +888,7 @@ The prototype answers one question: **does placing notes on a map and walking th
 |---|---|
 | The plugin's code | Done. It is about 4,100 lines without comments, nearly three times my estimate. |
 | A separate GitHub repository | Done |
-| KayKit's hexagon models, turned into images | Done. There are 24 landmarks, and 12 of them come in four colors. |
+| Included landmarks, turned into pictures | Done. There are 104, from seven free packs. |
 | Automated tests | Done, using a browser and a stand-in for Obsidian |
 | Obsidian on your computer and Android phone | You have the only place to test these |
 | A copy of your vault, or a small test vault | Recommended for the first run |
@@ -888,9 +900,9 @@ The prototype answers one question: **does placing notes on a map and walking th
 This happens on a separate `square-grid` branch, so the first prototype keeps working.
 
 1. **Switch to squares and Canvas files.** Done. Maps from the first version won't open in this one.
-2. **Choose the included set.** *Stop here so the maintainer can pick the art.*
-3. **Add the landmark gallery and your own packs,** including the art folder setting. *Stop here to try it on a phone.*
-4. **Add island themes.**
+2. **Choose the included set.** Done.
+3. **Add the landmark gallery and your own packs,** including the art folder setting. Done. *Stop here to try it on a phone.*
+4. **Add island themes,** if they're still needed. Each pack now brings its own ground, and suggestions stay in the pack you used last.
 5. **Cut up picture sheets.**
 
 **Not in the trial:** automatic scenery, landmark sizes, link trails, landmarks that cover several tiles, animation, and 3D or voxel files.

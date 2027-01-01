@@ -1,6 +1,7 @@
 /** Finds what is drawn at a point. */
 
-import { ANCHOR, type ImageSet, RUIN } from '../art/images';
+import { ANCHOR } from '../art/fit';
+import { type ImageSet, RUIN } from '../art/images';
 import { cellKey } from '../core/grid';
 import { cellOf, indexByCell } from '../core/realm';
 import type { Box } from './painter';

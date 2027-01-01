@@ -6,6 +6,7 @@ interface ElementOptions {
 	cls?: string;
 	type?: string;
 	value?: string;
+	href?: string;
 	attr?: Record<string, string | number>;
 }
 
@@ -24,6 +25,7 @@ function build(tag: string, options: ElementOptions = {}): HTMLElement {
 	if (options.cls) element.className = options.cls;
 	if (options.text !== undefined) element.textContent = options.text;
 	if (options.type) element.setAttribute('type', options.type);
+	if (options.href) element.setAttribute('href', options.href);
 	if (options.value !== undefined) {
 		(element as HTMLInputElement).value = options.value;
 	}

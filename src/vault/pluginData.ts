@@ -1,6 +1,7 @@
 /** What the plugin saves in its own `data.json`. The map isn't in here. */
 
 import type { Plugin } from 'obsidian';
+import type { PackSettings } from '../art/fit';
 import {
 	addTime,
 	type Comparison,
@@ -8,6 +9,7 @@ import {
 	type Step,
 } from '../core/comparison';
 import { renamedPath } from '../core/edits';
+import { OWN } from '../core/landmarks';
 import type { Answer } from '../core/walk';
 import type { SavedView } from '../map/camera';
 
@@ -18,6 +20,10 @@ export interface PluginData {
 	view: SavedView | null;
 	answers: Answer[];
 	comparison: Comparison | null;
+	/** The folder that holds the person's own packs. */
+	artFolder: string;
+	/** How to fit each of the person's own packs, by pack ID. */
+	packSettings: Record<string, PackSettings>;
 }
 
 const DEFAULT_DATA: PluginData = {
@@ -25,6 +31,8 @@ const DEFAULT_DATA: PluginData = {
 	view: null,
 	answers: [],
 	comparison: null,
+	artFolder: 'Archipelago art',
+	packSettings: {},
 };
 
 /** Loads and saves the plugin's data. */
@@ -107,15 +115,27 @@ export class DataStore {
 	 *   newPath: The path now.
 	 */
 	async followRename(oldPath: string, newPath: string): Promise<void> {
-		const { comparison, realmPath } = this.data;
+		const { comparison, realmPath, artFolder, packSettings } = this.data;
+		const followId = (id: string): string => {
+			const path = `${artFolder}/${id.slice(OWN.length)}`;
+			const renamed = renamedPath(path, oldPath, newPath);
+			const isInside = renamed.startsWith(`${artFolder}/`);
+			return isInside ? OWN + renamed.slice(artFolder.length + 1) : id;
+		};
 		const next = {
 			realmPath: renamedPath(realmPath, oldPath, newPath),
 			comparison:
 				comparison && renameInComparison(comparison, oldPath, newPath),
+			artFolder: renamedPath(artFolder, oldPath, newPath),
+			packSettings: Object.fromEntries(
+				Object.entries(packSettings).map(([id, settings]) => [
+					followId(id),
+					settings,
+				]),
+			),
 		};
-		const isChanged =
-			next.realmPath !== realmPath ||
-			JSON.stringify(next.comparison) !== JSON.stringify(comparison);
+		const before = { realmPath, comparison, artFolder, packSettings };
+		const isChanged = JSON.stringify(next) !== JSON.stringify(before);
 		if (isChanged) await this.update(next);
 	}
 }

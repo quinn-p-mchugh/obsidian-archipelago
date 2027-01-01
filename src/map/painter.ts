@@ -1,6 +1,7 @@
 /** Draws the map onto a canvas. */
 
-import { ANCHOR, type ImageSet, IMAGE_SIZE, RUIN } from '../art/images';
+import { ANCHOR, IMAGE_SIZE } from '../art/fit';
+import { type ImageSet, RUIN } from '../art/images';
 import { addCells, type Cell } from '../core/grid';
 import { islandLabel } from '../core/labels';
 import {
@@ -72,8 +73,8 @@ export class Painter {
 		this.context.fillRect(0, 0, size.width, size.height);
 		const standing = this.arrange(scene, frame.dragged, size);
 		for (const { center } of standing) this.fillShallows(center, theme);
-		for (const { center, isFaded } of standing) {
-			this.drawImage('tile', center, isFaded ? 0.4 : 1);
+		for (const { note, center, isFaded } of standing) {
+			this.drawGround(note.landmark, center, isFaded ? 0.4 : 1);
 		}
 		for (const cell of scene.outlined) {
 			this.outline(cellToMap(cell), theme.outline, 1.5, [5, 5]);
@@ -185,27 +186,69 @@ export class Painter {
 	 * Draws a picture so that its anchor lands on a map position.
 	 *
 	 * Args:
-	 *   name: The picture's name.
+	 *   image: The picture, or null to draw nothing while it loads.
 	 *   center: The map position.
 	 *   opacity: From 0 to 1.
 	 *   scale: Extra size, where 1 is normal.
 	 */
 	private drawImage(
-		name: string,
+		image: HTMLCanvasElement | null,
 		center: Point,
 		opacity = 1,
 		scale = 1,
 	): void {
+		if (!image) return;
 		const { x, y } = this.camera.toScreen(center);
 		const factor = this.camera.zoom * scale;
 		this.context.globalAlpha = opacity;
 		this.context.drawImage(
-			this.images.get(name),
+			image,
 			x - ANCHOR.x * factor,
 			y - ANCHOR.y * factor,
 			IMAGE_SIZE * factor,
 			IMAGE_SIZE * factor,
 		);
+		this.context.globalAlpha = 1;
+	}
+
+	/**
+	 * Draws the ground under a landmark, unless its picture includes some.
+	 *
+	 * Args:
+	 *   landmark: The landmark's ID.
+	 *   center: The middle of the tile.
+	 *   opacity: From 0 to 1.
+	 */
+	private drawGround(landmark: string, center: Point, opacity: number): void {
+		this.drawImage(this.images.ground(landmark), center, opacity);
+	}
+
+	/**
+	 * Draws a landmark, or a question mark if its picture can't be found.
+	 *
+	 * Args:
+	 *   landmark: The landmark's ID.
+	 *   center: The middle of its tile.
+	 *   opacity: From 0 to 1.
+	 *   scale: Extra size, where 1 is normal.
+	 */
+	private drawPicture(
+		landmark: string,
+		center: Point,
+		opacity: number,
+		scale = 1,
+	): void {
+		const image = this.images.landmark(landmark);
+		this.drawImage(image, center, opacity, scale);
+		if (!this.images.isMissing(landmark)) return;
+		const { x, y } = this.camera.toScreen(center);
+		const size = 90 * this.camera.zoom;
+		this.context.globalAlpha = opacity;
+		this.context.fillStyle = '#1f2a2c';
+		this.context.font = `700 ${size}px sans-serif`;
+		this.context.textAlign = 'center';
+		this.context.textBaseline = 'alphabetic';
+		this.context.fillText('?', x, y + size * 0.2);
 		this.context.globalAlpha = 1;
 	}
 
@@ -223,7 +266,7 @@ export class Painter {
 		const age = frame.now - (frame.poppedAt.get(note.id) ?? -POP_MS);
 		const time = Math.min(1, age / POP_MS);
 		const scale = 1 - 0.4 * (1 - time) ** 2 + 0.12 * Math.sin(time * Math.PI);
-		this.drawImage(name, center, isFaded ? 0.3 : 1, scale);
+		this.drawPicture(name, center, isFaded ? 0.3 : 1, scale);
 	}
 
 	/**
@@ -261,12 +304,12 @@ export class Painter {
 			const note = scene.realm.notes.get(dragged.id);
 			if (!note) return;
 			const { x, y } = this.camera.toMap(pointer);
-			this.drawImage(note.landmark, { x, y: y + 20 }, 0.95, 1.08);
+			this.drawPicture(note.landmark, { x, y: y + 20 }, 0.95, 1.08);
 			return;
 		}
 		if (scene.heldLandmark && target) {
-			this.drawImage('tile', cellToMap(target), 0.55);
-			this.drawImage(scene.heldLandmark, cellToMap(target), 0.75);
+			this.drawGround(scene.heldLandmark, cellToMap(target), 0.55);
+			this.drawPicture(scene.heldLandmark, cellToMap(target), 0.75);
 		}
 	}
 
@@ -291,10 +334,12 @@ export class Painter {
 				center: cellToMap(addCells(cellOf(scene.realm, note), step)),
 			}))
 			.sort((a, b) => a.center.y - b.center.y);
-		for (const { center } of moved) this.drawImage('tile', center, 0.9);
+		for (const { note, center } of moved) {
+			this.drawGround(note.landmark, center, 0.9);
+		}
 		for (const { center } of moved) this.outline(center, theme.accent, 2);
 		for (const { note, center } of moved) {
-			this.drawImage(note.landmark, center, 0.95);
+			this.drawPicture(note.landmark, center, 0.95);
 		}
 	}
 

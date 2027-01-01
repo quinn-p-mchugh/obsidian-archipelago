@@ -17,7 +17,7 @@ import {
 	neighborsOf,
 	roundToCell,
 } from './grid';
-import { joinLandmark, COLORS, STRUCTURES } from './landmarks';
+import { STARTERS } from './landmarks';
 import {
 	type Change,
 	cellOf,
@@ -322,13 +322,7 @@ function landmarkFor(id: string): string {
 	for (const letter of id) {
 		number = (number * 31 + letter.charCodeAt(0)) % 1_000_003;
 	}
-	const structure = STRUCTURES[number % STRUCTURES.length] as NonNullable<
-		(typeof STRUCTURES)[number]
-	>;
-	return joinLandmark(
-		structure,
-		COLORS[number % COLORS.length] ?? COLORS[0],
-	);
+	return STARTERS[number % STARTERS.length] as string;
 }
 
 /**

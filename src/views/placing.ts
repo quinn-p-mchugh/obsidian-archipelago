@@ -22,7 +22,7 @@ import {
 	countNotes,
 	type MapHost,
 } from './activity';
-import { addLandmarkPicker } from './landmarkPicker';
+import { addLandmarkButton } from './landmarkButton';
 import { startWalk } from './walking';
 
 const EXCERPT_LENGTH = 90;
@@ -95,7 +95,10 @@ export class Placing implements Activity {
 	/** Picks up the next note and suggests a landmark for it. */
 	private takeNext(): void {
 		this.inHand = this.line[0];
-		this.landmark = suggestLandmark(this.host.store.realm);
+		this.landmark = suggestLandmark(
+			this.host.store.realm,
+			this.host.library.packs,
+		);
 		this.why = '';
 	}
 
@@ -199,7 +202,7 @@ export class Placing implements Activity {
 				text: 'Tap a space beside an island, or tap open sea to start a new one.',
 			});
 		}
-		addLandmarkPicker(panel, this.landmark, (landmark) => {
+		addLandmarkButton(panel, this.host, this.landmark, (landmark) => {
 			this.landmark = landmark;
 			this.host.refresh();
 		});

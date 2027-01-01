@@ -1,6 +1,7 @@
 /** What the map view needs from each thing you can do on it. */
 
 import type { App, Component } from 'obsidian';
+import type { ArtLibrary } from '../art/library';
 import type { Hit, Scene } from '../map/scene';
 import type { MapCanvas } from '../map/mapCanvas';
 import type { DataStore } from '../vault/pluginData';
@@ -12,6 +13,7 @@ export interface MapHost {
 	readonly component: Component;
 	readonly store: RealmStore;
 	readonly data: DataStore;
+	readonly library: ArtLibrary;
 	readonly map: MapCanvas;
 	/** Draws the map and panel again. */
 	refresh(): void;

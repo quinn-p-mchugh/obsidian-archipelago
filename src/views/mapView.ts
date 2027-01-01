@@ -1,7 +1,6 @@
 /** The tab that holds the map, its toolbar, and its panel. */
 
 import { ItemView, Notice, Scope, setIcon, type WorkspaceLeaf } from 'obsidian';
-import { ImageSet } from '../art/images';
 import { moveIsland, moveNote } from '../core/edits';
 import { islandLabel, placementLabel } from '../core/labels';
 import { checkPlacement, countConflicts, type Realm } from '../core/realm';
@@ -53,6 +52,11 @@ export class MapView extends ItemView implements MapHost {
 		return this.plugin.store;
 	}
 
+	/** The landmarks to choose from. */
+	get library(): ArchipelagoPlugin['library'] {
+		return this.plugin.library;
+	}
+
 	/** The plugin's other data. */
 	get data(): ArchipelagoPlugin['data'] {
 		return this.plugin.data;
@@ -93,8 +97,7 @@ export class MapView extends ItemView implements MapHost {
 		});
 		this.welcome = root.createDiv({ cls: 'archipelago-welcome' });
 		this.listenToKeys(root);
-		const images = await this.plugin.loadImages();
-		this.createMap(images);
+		this.createMap();
 		this.register(this.store.subscribe(() => this.refresh()));
 		this.registerEvent(
 			this.app.workspace.on('css-change', () => this.map.refreshTheme()),
@@ -112,13 +115,9 @@ export class MapView extends ItemView implements MapHost {
 		await this.data.update({ view });
 	}
 
-	/**
-	 * Creates the canvas and connects it to edits.
-	 *
-	 * Args:
-	 *   images: The loaded pictures.
-	 */
-	private createMap(images: ImageSet): void {
+	/** Creates the canvas and connects it to edits. */
+	private createMap(): void {
+		const { images } = this.plugin;
 		this.map = new MapCanvas(this.mapBox, images, this.buildScene(), {
 			onTap: (hit) => this.activity.handleTap(hit),
 			onOpen: (noteId) => {
@@ -242,6 +241,11 @@ export class MapView extends ItemView implements MapHost {
 	async openNote(path: string): Promise<void> {
 		const file = findNote(this.app, path);
 		if (file) await this.app.workspace.getLeaf('tab').openFile(file);
+	}
+
+	/** Draws the map's pictures again, such as after one loads. */
+	redraw(): void {
+		if (this.hasMap) this.map.requestDraw();
 	}
 
 	/** Draws everything again. */

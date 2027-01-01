@@ -9,6 +9,7 @@ import { cp, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import esbuild from 'esbuild';
+import { packsPlugin } from './packs.mjs';
 
 const OUTPUT = '.test-build/preview';
 
@@ -19,7 +20,7 @@ const context = await esbuild.context({
 	entryPoints: ['tests/preview/preview.ts'],
 	bundle: true,
 	outfile: `${OUTPUT}/preview.js`,
-	loader: { '.webp': 'dataurl' },
+	plugins: [packsPlugin],
 	alias: { obsidian: resolve('tests/preview/fakeObsidian.ts') },
 });
 await context.rebuild();
