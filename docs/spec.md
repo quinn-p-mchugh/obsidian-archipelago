@@ -11,7 +11,7 @@ Trying the prototype showed that the art matters more than expected. One style w
 | Change | Why |
 |---|---|
 | **You can add your own art packs,** from a folder you choose. | It allows nearly unlimited variety. Most free packs may be used but not shared, so the plugin can't include them. See [section 11](#11-art). |
-| **The plugin includes about 60 landmarks in five themes,** all CC0. | It works right away, and the public repository holds only art that may be shared. |
+| **The plugin includes about 60 landmarks in several themes,** all CC0. | It works right away, and the public repository holds only art that may be shared. |
 | **Each island can have its own theme.** Any landmark can go anywhere. | Islands that look different should be easier to tell apart. |
 | **Tiles are squares instead of hexagons.** | Nearly all the packs I read that give a tile size use square 2:1 tiles. I found no evidence that either shape is better for memory. |
 | **Landmarks are whole pictures.** They are no longer built from a structure, surroundings, and a color. | Pictures from other packs can't be taken apart. |
@@ -246,7 +246,7 @@ This should feel like dealing from a stack of tiles.
 
 **While a note is in your hand**
 
-- **Change landmark** opens the gallery, where you can switch between art packs and search by file name, such as "bridge" or "house."
+- **Change landmark** opens [the landmark gallery](#the-landmark-gallery), a grid of every picture grouped by pack. You can search it by file name, such as "bridge" or "house."
 - **Why here** opens a one-line box. You can skip it, or add it later. The plugin never writes it for you.
 - **Skip** sends the note to the back of the stack.
 - The next two notes are visible. Tap one to place it first.
@@ -505,7 +505,9 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 - [ ] After I place a note, the next is ready without another tap.
 - [ ] "Why here" is optional, and can be added or changed later.
 - [ ] The plugin never places a note without my choosing its space.
+- [ ] The landmark gallery shows every picture in a grid, under a heading for each pack.
 - [ ] I can search the landmark gallery by word.
+- [ ] Pointing at a picture, moving to it with the keyboard, or pressing and holding it on a phone shows a large preview. The preview never covers the picture it belongs to.
 - [ ] Skip, change landmark, peek, hide, and undo work while a note is in my hand.
 - [ ] No existing Markdown file is modified. A test compares file contents before and after.
 
@@ -535,7 +537,7 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 
 **P0.9 View and art**
 - [ ] The camera pans and zooms, but doesn't rotate.
-- [ ] At least 60 landmarks in five themes are included, all from packs whose license file says CC0.
+- [ ] At least 60 landmarks in five or more themes are included, all from packs whose license file says CC0.
 - [ ] Every included landmark is recognizable at phone size, in light and dark mode.
 - [ ] The suggested landmark isn't already on that island until its pack has been used up.
 - [ ] One island can hold landmarks from any mix of packs.
@@ -669,23 +671,37 @@ Art comes from two places: a small set included with the plugin, and packs you a
 
 ### The included set
 
-About 60 landmarks in five themes. Every pack must be CC0, which means free to use, change, and share without credit.
+About 60 landmarks, drawn from as many themes as look good together. Every pack must be CC0, which means free to use, change, and share without credit.
 
-| Theme | Source | License |
-|---|---|---|
-| Medieval and nature | [KayKit Medieval Hexagon Pack](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0), drawn again at the new angle, and [Isometric Medieval Pack](https://artyom-zagorskiy.itch.io/isometric-medieval-pack) | KayKit's file checked. The other's page says CC0. |
-| Hand-drawn town | [Sketch Town](https://kenney-assets.itch.io/sketch-town) | Page says CC0 |
-| Modern suburb | [Isometric Suburban Pack](https://buggystudio.itch.io/isometric-suburban-pack) | The author says CC0 in a comment |
-| Spooky | [KayKit Halloween Bits](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0) | Not checked yet |
-| Space | [KayKit Space Base Bits](https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0) | Not checked yet |
+**[The list of packs](starter-packs.csv)** has each pack's theme, creator, license, link, and where the license was checked. Its **Status** column says which packs to download first, which are optional, and which need no download. Once the art is picked, the list will record which packs were used.
 
 **Rules for choosing**
+- Use packs that are complete for free. No samples of paid packs.
 - Read the license file inside each pack before using it. A listing or comment isn't enough.
-- Prefer buildings and large props. Floor tiles don't make memorable landmarks.
+- Prefer buildings and large props. Floor tiles, food, and household objects don't make good places.
+- Prefer 3D packs when quality is equal. They can all be drawn from the same angle, in the same light.
 - Show every candidate at phone size, in light and dark mode. The maintainer picks. Cut anything hard to recognize.
 - By default, include no AI-made art. You can still add AI-made packs yourself.
 
-**Gap:** I found no CC0 hell or volcanic pack. That theme has to come from your own packs.
+**Gaps:** I found no complete CC0 pack for hell, volcanoes, candy, ancient Egypt, Japanese buildings, or steampunk. For underwater, I found fish but no scenery. Those themes have to come from your own packs, or from combining pieces of others.
+
+### The landmark gallery
+
+Choosing a landmark opens a grid of every picture, grouped under a heading for each pack.
+
+- **Order:** the island's theme comes first, then the other packs. Headings stay visible while you scroll, and a **Jump to pack** menu skips to any of them.
+- **Search** filters every pack at once. Packs with no matches disappear.
+- **Large preview:** pointing at a picture shows a large version of it right away, with its name and pack.
+
+| How you browse | How the preview opens |
+|---|---|
+| **Mouse** | Point at a picture. The preview opens above it after about 0.1 seconds, and instantly as you move to others. |
+| **Keyboard** | Move to a picture with the arrow keys. |
+| **Phone** | Press and hold a picture. A normal tap chooses it. |
+
+**The preview sits above the picture, not above the mouse.** If it followed the mouse, it would shake and cover the next picture. Near the top of the window, it opens below instead. Escape closes it, and it stays open if you move the mouse onto it ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus.html)).
+
+**Sharpness:** previews of your own packs use the original file. Included landmarks are drawn from 3D models at twice the map's size, if the plugin stays small enough. Pixel art is enlarged without blurring, because it has no larger version.
 
 ### Your own packs
 
@@ -839,7 +855,7 @@ The prototype answers one question: **does placing notes on a map and walking th
 |---|---|---|
 | **Realm** | One, from one folder | Several realms and sea colors |
 | **Placing** | The next note is always in your hand. Tap a space. Skip and undo. | Peek, previewing the next two, hiding notes, and linked-note hints |
-| **Landmarks** | 24 KayKit structures now. The art trial adds five themes and your own packs. | A searchable gallery |
+| **Landmarks** | 24 KayKit structures now. The art trial adds more themes, your own packs, and the landmark gallery. | |
 | **"Why here"** | Yes | |
 | **Moving** | Drag a note or a whole island | Groups, joining, and splitting |
 | **Finding** | Tap a landmark, then **Open note** | Search, **Show on map**, list view, and creating notes on the map |
@@ -869,7 +885,7 @@ This happens on a separate `square-grid` branch, so the first prototype keeps wo
 
 1. **Switch to squares.** Maps from the first version won't open in this one.
 2. **Choose the included set.** *Stop here so the maintainer can pick the art.*
-3. **Add your own packs,** including the art folder setting. *Stop here to try it on a phone.*
+3. **Add the landmark gallery and your own packs,** including the art folder setting. *Stop here to try it on a phone.*
 4. **Add island themes.**
 5. **Cut up picture sheets.**
 
@@ -914,7 +930,7 @@ There is no deadline, so each phase ends when its test passes.
 - **Continue if** nothing moves by itself during two weeks of real use.
 
 **Phase 3: Complete the MVP**
-- The searchable landmark gallery, **Both**, walk filters, the list view, and keyboard and screen reader support.
+- **Both**, walk filters, the list view, and keyboard and screen reader support.
 - **Continue if** you still use it in week 4.
 
 **Phase 4: Share it**
