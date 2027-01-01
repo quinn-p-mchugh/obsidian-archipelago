@@ -36,7 +36,7 @@ export class Gestures {
 	private start: Point = { x: 0, y: 0 };
 	private last: Point = { x: 0, y: 0 };
 	private longPress = 0;
-	private lastTapAt = 0;
+	private lastTapAt = -Infinity;
 	private readonly listeners = new AbortController();
 
 	constructor(
@@ -204,7 +204,7 @@ export class Gestures {
 		const isDouble =
 			event.pointerType === 'mouse' &&
 			event.timeStamp - this.lastTapAt < DOUBLE_TAP_MS;
-		this.lastTapAt = isDouble ? 0 : event.timeStamp;
+		this.lastTapAt = isDouble ? -Infinity : event.timeStamp;
 		if (isDouble) this.handlers.onDoubleTap(point);
 		else this.handlers.onTap(point);
 	}

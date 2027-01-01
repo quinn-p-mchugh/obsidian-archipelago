@@ -125,7 +125,7 @@ export async function clickCells(page, cells) {
 		// Moving first keeps quick clicks from counting as a double-click.
 		await page.mouse.click(x, y);
 		await page.evaluate(() => {
-			window.view.map.gestures.lastTapAt = 0;
+			window.view.map.gestures.lastTapAt = -Infinity;
 		});
 	}
 }

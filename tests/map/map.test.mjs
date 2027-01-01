@@ -162,6 +162,23 @@ test('opening a panel does not slide the map', async () => {
 	await page.context().close();
 });
 
+test('a first tap right after opening is not a double tap', async () => {
+	const page = await openPreview(browser);
+	const taps = await page.evaluate(() => {
+		const { gestures } = window.view.map;
+		const taps = [];
+		gestures.handlers.onTap = () => taps.push('tap');
+		gestures.handlers.onDoubleTap = () => taps.push('double tap');
+		// The page has been open for a tenth of a second.
+		gestures.tap({ pointerType: 'mouse', timeStamp: 100 }, { x: 0, y: 0 });
+		gestures.tap({ pointerType: 'mouse', timeStamp: 200 }, { x: 0, y: 0 });
+		gestures.tap({ pointerType: 'mouse', timeStamp: 300 }, { x: 0, y: 0 });
+		return taps;
+	});
+	assert.deepEqual(taps, ['tap', 'double tap', 'tap']);
+	await page.context().close();
+});
+
 test('dragging a name moves the island and keeps its shape', async () => {
 	const page = await openMap([
 		[0, 0],
