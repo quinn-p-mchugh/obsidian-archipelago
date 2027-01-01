@@ -1,16 +1,18 @@
 /** Keeps the realm in memory in step with its file. */
 
-import { type App, getFrontMatterInfo, parseYaml, TFile } from 'obsidian';
-import { applyChange, followRename, renamedPath } from '../core/edits';
-import { History } from '../core/history';
-import { type Change, emptyRealm, type Realm } from '../core/realm';
+import type { App, TFile } from 'obsidian';
 import {
 	createRealmFile,
 	editRealmFile,
+	isRealmFile,
 	parseRealmFile,
+	setFolder,
 	UnreadableRealmError,
-} from '../core/realmFile';
-import { findNote, isRealm } from './notes';
+} from '../core/canvasFile';
+import { applyChange, followRename, renamedPath } from '../core/edits';
+import { History } from '../core/history';
+import { type Change, emptyRealm, type Realm } from '../core/realm';
+import { findNote } from './notes';
 import type { DataStore } from './pluginData';
 
 /** Whether there is a usable realm. */
@@ -22,8 +24,6 @@ export class RealmStore {
 	status: RealmStatus = 'none';
 	/** The folder whose notes can be placed. */
 	folder = '/';
-	/** Lines in the file that couldn't be used. */
-	badLines: number[] = [];
 
 	private history = new History();
 	private readonly listeners = new Set<() => void>();
@@ -66,9 +66,7 @@ export class RealmStore {
 	 */
 	async load(): Promise<void> {
 		if (!this.data.current.realmPath) {
-			const found = this.app.vault
-				.getMarkdownFiles()
-				.find((file) => isRealm(this.app, file));
+			const found = await this.findRealm();
 			if (found) await this.data.update({ realmPath: found.path });
 		}
 		const { realmPath } = this.data.current;
@@ -79,6 +77,21 @@ export class RealmStore {
 	}
 
 	/**
+	 * Looks through the vault's canvases for a map.
+	 *
+	 * Returns:
+	 *   The first one, or null if there are none.
+	 */
+	private async findRealm(): Promise<TFile | null> {
+		const { vault } = this.app;
+		for (const file of vault.getFiles()) {
+			if (!file.path.endsWith('.canvas')) continue;
+			if (isRealmFile(await vault.cachedRead(file))) return file;
+		}
+		return null;
+	}
+
+	/**
 	 * Updates the realm from its file's text.
 	 *
 	 * Args:
@@ -86,10 +99,9 @@ export class RealmStore {
 	 */
 	private read(text: string): void {
 		try {
-			const { realm, badLines } = parseRealmFile(text);
+			const { realm, folder } = parseRealmFile(text);
 			this.realm = realm;
-			this.badLines = badLines;
-			this.folder = readFolder(text);
+			this.folder = folder;
 			this.status = 'ready';
 		} catch (error) {
 			if (!(error instanceof UnreadableRealmError)) throw error;
@@ -105,7 +117,6 @@ export class RealmStore {
 	 */
 	private setUnavailable(status: RealmStatus): void {
 		this.realm = emptyRealm();
-		this.badLines = [];
 		this.status = status;
 	}
 
@@ -135,9 +146,9 @@ export class RealmStore {
 	 */
 	private freePath(name: string): string {
 		const { vault } = this.app;
-		let path = `${name}.md`;
+		let path = `${name}.canvas`;
 		for (let number = 2; vault.getAbstractFileByPath(path); number++) {
-			path = `${name} ${number}.md`;
+			path = `${name} ${number}.canvas`;
 		}
 		return path;
 	}
@@ -262,36 +273,8 @@ export class RealmStore {
 		this.folder = folder;
 		await this.whenSaved();
 		const file = findNote(this.app, this.data.current.realmPath);
-		if (!(file instanceof TFile)) return;
-		await this.app.fileManager.processFrontMatter(
-			file,
-			(properties: Record<string, unknown>) => {
-				properties.folders = [folder];
-			},
-		);
+		if (!file) return;
+		await this.app.vault.process(file, (text) => setFolder(text, folder));
 		this.notify();
-	}
-}
-
-/**
- * Reads the realm's folder from the file's properties.
- *
- * Args:
- *   text: The file's text.
- *
- * Returns:
- *   The first folder listed, or `/` if there isn't one.
- */
-function readFolder(text: string): string {
-	const { frontmatter } = getFrontMatterInfo(text);
-	try {
-		const properties = parseYaml(frontmatter) as {
-			folders?: unknown;
-		} | null;
-		const folders = properties?.folders;
-		const first: unknown = Array.isArray(folders) ? folders[0] : folders;
-		return typeof first === 'string' && first ? first : '/';
-	} catch {
-		return '/';
 	}
 }

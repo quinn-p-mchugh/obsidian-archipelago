@@ -322,10 +322,7 @@ export class MapView extends ItemView implements MapHost {
 
 	/** Says if the file has problems that need a person to fix. */
 	private renderWarnings(): void {
-		const warnings = describeProblems(
-			this.store.realm,
-			this.store.badLines,
-		);
+		const warnings = describeProblems(this.store.realm);
 		for (const text of warnings) {
 			this.toolbar.createDiv({ text, cls: 'archipelago-warning' });
 		}
@@ -390,12 +387,11 @@ export class MapView extends ItemView implements MapHost {
  *
  * Args:
  *   realm: The realm.
- *   badLines: Lines that couldn't be read.
  *
  * Returns:
  *   One sentence for each kind of problem.
  */
-function describeProblems(realm: Realm, badLines: number[]): string[] {
+function describeProblems(realm: Realm): string[] {
 	const { overlapping, touching } = countConflicts(realm);
 	const problems: string[] = [];
 	if (overlapping) {
@@ -405,11 +401,6 @@ function describeProblems(realm: Realm, badLines: number[]): string[] {
 	}
 	if (touching) {
 		problems.push('Two islands are touching. Drag one of them away.');
-	}
-	if (badLines.length) {
-		problems.push(
-			`The map's file has lines that can't be read: ${badLines.join(', ')}. They were left as they are.`,
-		);
 	}
 	return problems;
 }

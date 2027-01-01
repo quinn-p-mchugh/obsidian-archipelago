@@ -1,7 +1,7 @@
 /** The interactive map: a canvas, its camera, and its gestures. */
 
 import type { ImageSet } from '../art/images';
-import { type Cell, cellKey, subtractCells } from '../core/hex';
+import { type Cell, cellKey, subtractCells } from '../core/grid';
 import {
 	cellOf,
 	checkPlacement,

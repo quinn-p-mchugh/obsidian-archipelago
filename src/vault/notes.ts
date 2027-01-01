@@ -10,29 +10,14 @@ import { type App, getFrontMatterInfo, TFile, TFolder } from 'obsidian';
  *   folder: The folder's path. `/` means the whole vault.
  *
  * Returns:
- *   The notes, in alphabetical order by path. Realm files are left out.
+ *   The notes, in alphabetical order by path.
  */
 export function listNotes(app: App, folder: string): TFile[] {
 	const prefix = folder === '/' ? '' : `${folder}/`;
 	return app.vault
 		.getMarkdownFiles()
-		.filter((file) => file.path.startsWith(prefix) && !isRealm(app, file))
+		.filter((file) => file.path.startsWith(prefix))
 		.sort((a, b) => a.path.localeCompare(b.path));
-}
-
-/**
- * Checks whether a file is a realm, going by its properties.
- *
- * Args:
- *   app: The Obsidian app.
- *   file: The file to check.
- *
- * Returns:
- *   True if it holds a map.
- */
-export function isRealm(app: App, file: TFile): boolean {
-	const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
-	return frontmatter?.archipelago === 'realm';
 }
 
 /**

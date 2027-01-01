@@ -1,7 +1,7 @@
 /** Draws the map onto a canvas. */
 
 import { ANCHOR, type ImageSet, IMAGE_SIZE, RUIN } from '../art/images';
-import { addCells, type Cell } from '../core/hex';
+import { addCells, type Cell } from '../core/grid';
 import { islandLabel } from '../core/labels';
 import {
 	cellOf,
@@ -10,7 +10,7 @@ import {
 	notesOn,
 } from '../core/realm';
 import type { Camera } from './camera';
-import { cellToMap, COLUMN_WIDTH, hexCorners, type Point } from './projection';
+import { cellToMap, type Point, TILE_WIDTH, tileCorners } from './projection';
 import type { Dragged, Scene } from './scene';
 import { drawPill, fitText, type Theme } from './text';
 
@@ -166,7 +166,7 @@ export class Painter {
 	}
 
 	/**
-	 * Traces a hexagon without drawing it.
+	 * Traces a tile's outline without drawing it.
 	 *
 	 * Args:
 	 *   center: The middle, in map coordinates.
@@ -174,7 +174,7 @@ export class Painter {
 	 */
 	private tracePath(center: Point, scale: number): void {
 		this.context.beginPath();
-		for (const corner of hexCorners(center, scale)) {
+		for (const corner of tileCorners(center, scale)) {
 			const { x, y } = this.camera.toScreen(corner);
 			this.context.lineTo(x, y);
 		}
@@ -349,7 +349,7 @@ export class Painter {
 			y: center.y + 44,
 		});
 		this.context.font = `12px ${theme.font}`;
-		const room = Math.max(110, COLUMN_WIDTH * this.camera.zoom - 18);
+		const room = Math.max(110, TILE_WIDTH * this.camera.zoom - 18);
 		const lines = fitText(
 			this.context,
 			scene.titles.get(note.id) ?? '',

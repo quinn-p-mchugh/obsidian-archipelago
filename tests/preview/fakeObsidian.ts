@@ -39,8 +39,12 @@ class Vault extends Events {
 	/** Set by tests to make the next save fail. */
 	shouldFail = false;
 
-	getMarkdownFiles(): TFile[] {
+	getFiles(): TFile[] {
 		return [...this.files];
+	}
+
+	getMarkdownFiles(): TFile[] {
+		return this.files.filter(({ path }) => path.endsWith('.md'));
 	}
 
 	getAllLoadedFiles(): (TFile | TFolder)[] {
@@ -149,27 +153,6 @@ export class App {
 	readonly vault = new Vault();
 	readonly workspace = new Workspace(this);
 	readonly scope = new Scope();
-	readonly metadataCache = {
-		getFileCache: ({ text }: TFile) => ({
-			frontmatter: parseYaml(getFrontMatterInfo(text).frontmatter),
-		}),
-	};
-	readonly fileManager = {
-		processFrontMatter: async (
-			file: TFile,
-			edit: (properties: Record<string, unknown>) => void,
-		): Promise<void> => {
-			const { frontmatter, contentStart } = getFrontMatterInfo(file.text);
-			const properties = parseYaml(frontmatter);
-			edit(properties);
-			const lines = Object.entries(properties).map(
-				([name, value]) => `${name}: ${JSON.stringify(value)}`,
-			);
-			const body = file.text.slice(contentStart);
-			file.text = `---\n${lines.join('\n')}\n---\n${body}`;
-			this.vault.trigger('modify', file);
-		},
-	};
 }
 
 export class Component {
@@ -353,21 +336,4 @@ export function getFrontMatterInfo(text: string): {
 		frontmatter: match?.[1] ?? '',
 		contentStart: match?.[0].length ?? 0,
 	};
-}
-
-export function parseYaml(text: string): Record<string, unknown> {
-	return Object.fromEntries(
-		text
-			.split('\n')
-			.filter(Boolean)
-			.map((line) => {
-				const [name = '', ...rest] = line.split(': ');
-				const value = rest.join(': ');
-				try {
-					return [name, JSON.parse(value) as unknown];
-				} catch {
-					return [name, value];
-				}
-			}),
-	);
 }

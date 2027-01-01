@@ -55,7 +55,7 @@ test('the comparison runs from start to result', async () => {
 		() => window.plugin.data.current.comparison,
 	);
 	const { notes } = await readRealm(page);
-	assert.deepEqual(notes.map(({ note }) => note).sort(), [...mapNotes].sort());
+	assert.deepEqual(notes.map(({ file }) => file).sort(), [...mapNotes].sort());
 
 	// The list notes are held back, so only the two spare notes are offered.
 	await button(page, 'Place notes (2)').waitFor();

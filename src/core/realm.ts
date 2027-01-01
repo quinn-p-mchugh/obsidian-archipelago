@@ -5,11 +5,12 @@ import {
 	type Cell,
 	cellKey,
 	cellsWithin,
+	cornersOf,
 	neighborsOf,
 	subtractCells,
-} from './hex';
+} from './grid';
 
-/** A cell as it is written in the realm file: `[q, r]`. */
+/** A cell as it is saved: `[q, r]`. */
 export type SavedCell = [number, number];
 
 /** A named group of notes. `at` is where its own [0, 0] sits in the realm. */
@@ -29,7 +30,7 @@ export interface NoteLine {
 	why?: string;
 }
 
-/** One line in the realm file. */
+/** An island or a placed note. */
 export type Line = IslandLine | NoteLine;
 
 /** Every island and placed note, by ID. */
@@ -38,7 +39,7 @@ export interface Realm {
 	notes: ReadonlyMap<string, NoteLine>;
 }
 
-/** New values by ID. `null` means the line is removed. */
+/** New values by ID. `null` means it is removed. */
 export type Change = ReadonlyMap<string, Line | null>;
 
 /** What would happen if a note were put on a cell. */
@@ -46,7 +47,8 @@ export type Placement =
 	| { kind: 'join'; islandId: string }
 	| { kind: 'new' }
 	| { kind: 'taken' }
-	| { kind: 'channel' };
+	| { kind: 'channel' }
+	| { kind: 'corner' };
 
 /** How far to look for open sea when an island is dropped somewhere tight. */
 const SNAP_RADIUS = 12;
@@ -62,19 +64,6 @@ const SNAP_RADIUS = 12;
  */
 export function isIslandLine(line: Line): line is IslandLine {
 	return 'island' in line;
-}
-
-/**
- * Reads the ID of a line.
- *
- * Args:
- *   line: An island or note line.
- *
- * Returns:
- *   Its ID.
- */
-export function lineId(line: Line): string {
-	return isIslandLine(line) ? line.island : line.id;
 }
 
 /**
@@ -179,7 +168,22 @@ export function indexByCell(
 }
 
 /**
- * Lists the islands beside a cell.
+ * Lists the islands that have a note on any of some cells.
+ *
+ * Args:
+ *   index: Notes by cell key.
+ *   cells: The cells to check.
+ *
+ * Returns:
+ *   The IDs of the islands, without repeats.
+ */
+function islandsOn(index: Map<string, NoteLine>, cells: Cell[]): string[] {
+	const ids = cells.flatMap((cell) => index.get(cellKey(cell))?.on ?? []);
+	return [...new Set(ids)];
+}
+
+/**
+ * Lists the islands that touch a cell, including at its corners.
  *
  * Args:
  *   index: Notes by cell key.
@@ -188,11 +192,8 @@ export function indexByCell(
  * Returns:
  *   The IDs of the islands, without repeats.
  */
-function islandsBeside(index: Map<string, NoteLine>, cell: Cell): string[] {
-	const ids = neighborsOf(cell).flatMap(
-		(neighbor) => index.get(cellKey(neighbor))?.on ?? [],
-	);
-	return [...new Set(ids)];
+function islandsTouching(index: Map<string, NoteLine>, cell: Cell): string[] {
+	return islandsOn(index, [...neighborsOf(cell), ...cornersOf(cell)]);
 }
 
 /**
@@ -216,7 +217,8 @@ export function checkPlacement(
 }
 
 /**
- * Works out what putting a note on a cell would do, using a ready index.
+ * Works out what putting a note on a cell would do, using a ready index. A
+ * note joins an island across a side. Islands can't touch, even at a corner.
  *
  * Args:
  *   index: Notes by cell key.
@@ -227,10 +229,11 @@ export function checkPlacement(
  */
 function placementIn(index: Map<string, NoteLine>, cell: Cell): Placement {
 	if (index.has(cellKey(cell))) return { kind: 'taken' };
-	const [first, second] = islandsBeside(index, cell);
-	if (second !== undefined) return { kind: 'channel' };
-	if (first !== undefined) return { kind: 'join', islandId: first };
-	return { kind: 'new' };
+	const [beside] = islandsOn(index, neighborsOf(cell));
+	const touching = islandsTouching(index, cell);
+	if (touching.length > 1) return { kind: 'channel' };
+	if (beside !== undefined) return { kind: 'join', islandId: beside };
+	return { kind: touching.length ? 'corner' : 'new' };
 }
 
 /**
@@ -313,7 +316,7 @@ export function countConflicts(realm: Realm): {
 	const index = indexByCell(realm);
 	let touching = 0;
 	for (const note of index.values()) {
-		const nearby = islandsBeside(index, cellOf(realm, note));
+		const nearby = islandsTouching(index, cellOf(realm, note));
 		if (nearby.some((islandId) => islandId !== note.on)) touching++;
 	}
 	return { overlapping: realm.notes.size - index.size, touching };

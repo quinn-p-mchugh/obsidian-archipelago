@@ -1,6 +1,6 @@
 /** Converts between grid cells and flat map coordinates. */
 
-import { type Cell, roundToCell } from '../core/hex';
+import { type Cell, roundToCell } from '../core/grid';
 
 /** A position on the map or the screen. */
 export interface Point {
@@ -9,11 +9,12 @@ export interface Point {
 }
 
 /**
- * The distance between neighboring tiles, in image pixels. These follow from
- * the camera in tools/art/render.html, so change both together.
+ * The width and height of a tile's top, in image pixels. Tiles are twice as
+ * wide as they are tall, like most isometric art. These follow from the camera
+ * in tools/art/render.html, so change both together.
  */
-export const COLUMN_WIDTH = 192;
-export const ROW_HEIGHT = 111.26;
+export const TILE_WIDTH = 240;
+export const TILE_HEIGHT = 120;
 
 /**
  * Finds the middle of a cell on the map.
@@ -25,7 +26,7 @@ export const ROW_HEIGHT = 111.26;
  *   Its map position.
  */
 export function cellToMap({ q, r }: Cell): Point {
-	return { x: COLUMN_WIDTH * (q + r / 2), y: ROW_HEIGHT * r };
+	return { x: (TILE_WIDTH / 2) * (q - r), y: (TILE_HEIGHT / 2) * (q + r) };
 }
 
 /**
@@ -38,8 +39,9 @@ export function cellToMap({ q, r }: Cell): Point {
  *   The cell that contains it.
  */
 export function mapToCell({ x, y }: Point): Cell {
-	const r = y / ROW_HEIGHT;
-	return roundToCell(x / COLUMN_WIDTH - r / 2, r);
+	const across = x / TILE_WIDTH;
+	const down = y / TILE_HEIGHT;
+	return roundToCell(down + across, down - across);
 }
 
 /**
@@ -50,17 +52,15 @@ export function mapToCell({ x, y }: Point): Cell {
  *   scale: How large to draw it, where 1 fills the cell.
  *
  * Returns:
- *   Six map positions.
+ *   Four map positions.
  */
-export function hexCorners(center: Point, scale: number): Point[] {
-	const halfWidth = (COLUMN_WIDTH / 2) * scale;
-	const tall = ((ROW_HEIGHT * 2) / 3) * scale;
+export function tileCorners(center: Point, scale: number): Point[] {
+	const halfWidth = (TILE_WIDTH / 2) * scale;
+	const halfHeight = (TILE_HEIGHT / 2) * scale;
 	return [
-		{ x: center.x, y: center.y - tall },
-		{ x: center.x + halfWidth, y: center.y - tall / 2 },
-		{ x: center.x + halfWidth, y: center.y + tall / 2 },
-		{ x: center.x, y: center.y + tall },
-		{ x: center.x - halfWidth, y: center.y + tall / 2 },
-		{ x: center.x - halfWidth, y: center.y - tall / 2 },
+		{ x: center.x, y: center.y - halfHeight },
+		{ x: center.x + halfWidth, y: center.y },
+		{ x: center.x, y: center.y + halfHeight },
+		{ x: center.x - halfWidth, y: center.y },
 	];
 }

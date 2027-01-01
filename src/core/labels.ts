@@ -38,6 +38,8 @@ export function placementLabel(
 			return 'This space is taken';
 		case 'channel':
 			return 'Too close to another island';
+		case 'corner':
+			return 'Notes join an island side by side, not at a corner';
 		case 'new':
 			return 'Start a new island here';
 		case 'join':

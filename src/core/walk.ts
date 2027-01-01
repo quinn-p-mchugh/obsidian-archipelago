@@ -1,6 +1,6 @@
 /** Walks: practicing recall by going from landmark to landmark. */
 
-import { type Cell, distanceBetween } from './hex';
+import { areTouching, type Cell, distanceBetween } from './grid';
 import { pickOne, type RandomSource } from './random';
 import { cellOf, type NoteLine, type Realm } from './realm';
 
@@ -102,11 +102,8 @@ export function judgeGuess(
 	const answer = realm.notes.get(answerId);
 	const guess = realm.notes.get(guessId);
 	if (!answer || !guess) return 'wrong';
-	const distance = distanceBetween(
-		cellOf(realm, answer),
-		cellOf(realm, guess),
-	);
-	return distance === 1 ? 'close' : 'wrong';
+	const isNextDoor = areTouching(cellOf(realm, answer), cellOf(realm, guess));
+	return isNextDoor ? 'close' : 'wrong';
 }
 
 /** The ratings that guesses are saved as. */

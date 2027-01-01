@@ -1,11 +1,18 @@
 /** Which models become images, and how each one is turned and sized. */
 
 const COLORS = ['blue', 'green', 'red', 'yellow'];
-const DEFAULT_TURN = -25;
+/** Buildings face down to the left, like most isometric art. */
+const DEFAULT_TURN = -45;
+/** KayKit's hexagon pack. Its buildings and trees suit square tiles too. */
+export const MEDIEVAL =
+	'kaykit-medieval-hexagon-pack-1.0/addons/kaykit_medieval_hexagon_pack/Assets/gltf';
+
+/** Ground colors. */
+export const GRASS = { top: 0x8fbf5a, side: 0xa9784c };
 
 /** Buildings that KayKit supplies in four roof colors: [model, scale, lift]. */
 const BUILDINGS = {
-	castle: ['castle', 0.57],
+	castle: ['castle', 0.53],
 	chapel: ['church', 1.15],
 	cottage: ['home_A', 1.35],
 	forge: ['blacksmith', 1.1],
@@ -40,32 +47,24 @@ const SINGLES = {
  * Lists every image to render.
  *
  * Returns:
- *   Objects with `name`, `path`, `turn`, `scale`, `lift`, and `isTile`.
+ *   Landmarks with `name`, `path`, `turn`, `scale`, and `lift`, and tiles
+ *   with `name` and `ground`.
  */
 export function listModels() {
 	const buildings = Object.entries(BUILDINGS).flatMap(([name, [model, scale, lift = 0]]) =>
 		COLORS.map((color) => ({
 			name: `${name}-${color}`,
-			path: `buildings/${color}/building_${model}_${color}.gltf`,
+			path: `${MEDIEVAL}/buildings/${color}/building_${model}_${color}.gltf`,
 			turn: DEFAULT_TURN,
 			scale,
 			lift,
-			isTile: false,
 		})),
 	);
 	const singles = Object.entries(SINGLES).map(([name, [path, scale]]) => ({
 		name,
-		path: `${path}.gltf`,
+		path: `${MEDIEVAL}/${path}.gltf`,
 		turn: DEFAULT_TURN,
 		scale,
-		isTile: false,
 	}));
-	const tile = {
-		name: 'tile',
-		path: 'tiles/base/hex_grass.gltf',
-		turn: 0,
-		scale: 1,
-		isTile: true,
-	};
-	return [...buildings, ...singles, tile];
+	return [...buildings, ...singles, { name: 'tile', ground: GRASS }];
 }

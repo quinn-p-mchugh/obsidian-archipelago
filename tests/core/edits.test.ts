@@ -9,7 +9,7 @@ import {
 	removeNote,
 	renameIsland,
 } from '../../src/core/edits';
-import { cellsWithin } from '../../src/core/hex';
+import { cellsWithin } from '../../src/core/grid';
 import {
 	cellOf,
 	checkPlacement,
@@ -51,6 +51,16 @@ test('a taken space and a channel both refuse notes', () => {
 	assert.equal(placeNote(realm, note, { q: 1, r: 0 }, ''), null);
 });
 
+test('islands can not touch at a corner, and notes do not join there', () => {
+	const realm = realmWith([0, 0]);
+	assert.equal(checkPlacement(realm, { q: 1, r: 1 }).kind, 'corner');
+	const two = place(realm, 'far.md', 2, 2);
+	assert.equal(checkPlacement(two, { q: 1, r: 1 }).kind, 'channel');
+	// Beside one island, but touching a corner of the other.
+	const near = place(realm, 'far.md', 2, 1);
+	assert.equal(checkPlacement(near, { q: 1, r: 0 }).kind, 'channel');
+});
+
 test('moving the last note off an island removes the island', () => {
 	const realm = realmWith([0, 0], [5, 0]);
 	const { id } = noteAt(realm, '1.md');
@@ -89,7 +99,7 @@ test('an island keeps its shape and never lands touching another', () => {
 test('a surrounded island can take a note after it is moved', () => {
 	// A ring of separate islands surrounds the one in the middle.
 	let realm = realmWith([0, 0]);
-	const ring = cellsWithin({ q: 0, r: 0 }, 2).slice(7);
+	const ring = cellsWithin({ q: 0, r: 0 }, 2).slice(5);
 	ring.filter((_, index) => index >= 0).forEach(({ q, r }, index) => {
 		if (checkPlacement(realm, { q, r }).kind === 'new') {
 			realm = place(realm, `ring-${index}.md`, q, r);

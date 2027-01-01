@@ -1,7 +1,10 @@
 /**
- * Renders KayKit's 3D models into flat, transparent images.
+ * Renders 3D models into flat, transparent images.
  *
- * Usage: node render.mjs <path to the pack's gltf folder> [--sheet]
+ * Usage: node render.mjs <folder that holds the packs> [--candidates <folder>]
+ *
+ * With --candidates, it renders every landmark that could be included, so you
+ * can choose from them. The plugin's own pictures aren't touched.
  *
  * Every image shares one camera, light, and scale, so any landmark fits any
  * tile. `anchor` in the output is where the middle of the tile's top falls.
@@ -11,6 +14,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { listCandidates } from './candidates.mjs';
 import { listModels } from './models.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -25,13 +29,13 @@ const MIME = {
  * Serves the page, three.js, and the models to the browser.
  *
  * Args:
- *   pack: Absolute path of the folder that holds the models.
+ *   packs: Absolute path of the folder that holds the packs.
  *
  * Returns:
  *   The listening server.
  */
-async function startServer(pack) {
-	const roots = { pack, three: join(HERE, 'node_modules/three'), page: HERE };
+async function startServer(packs) {
+	const roots = { packs, three: join(HERE, 'node_modules/three'), page: HERE };
 	const server = createServer(async (request, response) => {
 		const [, root, ...rest] = decodeURI(request.url).split('/');
 		const path = normalize(join(roots[root] ?? HERE, ...rest));
@@ -54,19 +58,23 @@ async function startServer(pack) {
  * Saves one rendered image.
  *
  * Args:
+ *   folder: Where to save it.
  *   name: File name without its extension.
  *   dataUrl: The image as a data URL.
  */
-async function saveImage(name, dataUrl) {
+async function saveImage(folder, name, dataUrl) {
 	const bytes = Buffer.from(dataUrl.split(',')[1], 'base64');
-	await writeFile(join(OUTPUT, `${name}.webp`), bytes);
+	await writeFile(join(folder, `${name}.webp`), bytes);
 }
 
-/** Renders every model in models.mjs and writes the images. */
+/** Renders the models and writes the images. */
 async function main() {
-	const pack = process.argv[2];
-	if (!pack) throw new Error('Pass the path to the pack\'s gltf folder.');
-	const server = await startServer(resolve(pack));
+	const [packs, option, folder] = process.argv.slice(2);
+	if (!packs) throw new Error('Pass the folder that holds the packs.');
+	const isChoosing = option === '--candidates';
+	if (isChoosing && !folder) throw new Error('Pass a folder for the candidates.');
+	const output = isChoosing ? resolve(folder) : OUTPUT;
+	const server = await startServer(resolve(packs));
 	const browser = await chromium.launch({
 		executablePath: process.env.CHROMIUM_PATH,
 		args: ['--use-gl=angle', '--use-angle=swiftshader'],
@@ -78,13 +86,13 @@ async function main() {
 			`http://127.0.0.1:${server.address().port}/page/render.html`,
 		);
 		await page.waitForFunction(() => window.renderModel);
-		await mkdir(OUTPUT, { recursive: true });
-		for (const model of listModels()) {
+		await mkdir(output, { recursive: true });
+		for (const model of isChoosing ? listCandidates() : listModels()) {
 			const image = await page.evaluate(
 				(input) => window.renderModel(input),
 				model,
 			);
-			await saveImage(model.name, image);
+			await saveImage(output, model.name, image);
 		}
 	} finally {
 		await browser.close();

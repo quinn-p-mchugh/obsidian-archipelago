@@ -1,6 +1,6 @@
 # Archipelago: MVP spec, version 4
 
-*Working title. The first [prototype](#16-prototype) is built, with hexagons and one art style. The square tiles, themes, and art packs described here are planned, not built.*
+*Working title. The first [prototype](#16-prototype) is built. Square tiles and Canvas files are built on the `square-grid` branch. The themes, gallery, and art packs described here are planned, not built.*
 
 **What it is:** an Obsidian plugin that turns notes into landmarks on small islands. You place every note yourself, it stays where you put it, and you practice recalling it with the titles hidden.
 
@@ -14,6 +14,7 @@ Trying the prototype showed that the art matters more than expected. One style w
 | **The plugin includes about 60 landmarks in several themes,** all CC0. | It works right away, and the public repository holds only art that may be shared. |
 | **Each island can have its own theme.** Any landmark can go anywhere. | Islands that look different should be easier to tell apart. |
 | **Tiles are squares instead of hexagons.** | Nearly all the packs I read that give a tile size use square 2:1 tiles. I found no evidence that either shape is better for memory. |
+| **Maps are saved as Obsidian Canvas files again.** | The map should open in plain Obsidian, without the plugin. This gives up automatic merging. See [section 12](#12-storage-and-technical-design). |
 | **Landmarks are whole pictures.** They are no longer built from a structure, surroundings, and a color. | Pictures from other packs can't be taken apart. |
 
 ## What the red team found
@@ -22,7 +23,7 @@ Version 3 fixed these problems from version 2. Version 4 replaces the fix for re
 
 | Problem | Why it matters | Fix |
 |---|---|---|
-| **The map could lose changes when it syncs.** This is unlikely with one user. It takes an edit on a device that hasn't finished syncing, such as a phone that was offline. | Obsidian Sync uses ["last modified wins"](https://obsidian.md/help/sync/troubleshoot) for Canvas files, so one set of changes would be dropped. | Realms are Markdown files with one line per note, which Obsidian Sync merges. This took no extra work. See [section 12](#12-storage-and-technical-design). |
+| **The map could lose changes when it syncs.** This is unlikely with one user. It takes an edit on a device that hasn't finished syncing, such as a phone that was offline. | Obsidian Sync uses ["last modified wins"](https://obsidian.md/help/sync/troubleshoot) for Canvas files, so one set of changes would be dropped. | Accepted, so that the map opens in plain Obsidian. Let one device finish syncing before editing on another. The map also reloads when its file changes, and every save starts from the newest file on that device. See [section 12](#12-storage-and-technical-design). |
 | **The one-week test couldn't prove anything.** | With 25 notes on each side, chance alone can produce a gap of about 28 percentage points. The 20% target was too small to detect. It also tested plain Canvas, not this idea. | Test with a small prototype, a fair comparison, and a rule set in advance. See [section 16](#16-prototype). |
 | **The MVP was too big to learn from quickly.** | It had 13 groups of must-haves before you could find out whether walks help. | Build a prototype first. Three features move out of the MVP. |
 | **Quick placing worked against memory.** | A speed target rewards not thinking about where a note goes. | The speed target is gone. You can add a "why here" line and walk new notes right away. |
@@ -73,7 +74,7 @@ The targets are proposals. Section 13 says how to measure them.
 2. **Places are permanent.** Nothing moves unless you move it or approve the move.
 3. **Placing notes is easy and enjoyable.** You can place 25 notes in one sitting, choosing every spot yourself, and want to continue.
 4. **Rearranging is easy.** You can move a whole island in one gesture, on a phone or a computer.
-5. **Nothing traps you.** Your notes aren't changed, and each realm is a readable text file in your vault.
+5. **Nothing traps you.** Your notes aren't changed, and each realm is a Canvas file that opens without the plugin.
 
 ### Non-goals
 
@@ -84,7 +85,7 @@ The targets are proposals. Section 13 says how to measure them.
 | Moving files when tiles move | Useful, but risky. It comes next, once the map itself is reliable. |
 | Due dates, streaks, and reminders | They create upkeep. Test whether walks help first. |
 | Backups and restoring | The map is a file in your vault, so your own vault backup covers it. |
-| Storing the map as an Obsidian Canvas | Changes made on two devices could be lost. A **Copy to Canvas** command can come later. |
+| Combining changes made on two devices at once | The map is a Canvas file, and Obsidian Sync keeps only the newest version of those. |
 | Sharing realms or a separate app | This tests a personal memory tool inside Obsidian. |
 
 ## 3. Core rules
@@ -97,7 +98,7 @@ If a feature conflicts with one of these, the feature changes.
 4. **Islands never touch.** Tiles on an island join along their sides. At least one empty space separates islands, including at the corners. A space that borders two islands is a *channel*, and stays empty.
 5. **Gaps are allowed.** Moving a note away leaves a lagoon. Nothing closes it, and you can fill it later.
 6. **A landmark's look is permanent** unless you change it.
-7. **The map never edits a note's text.** It writes a Markdown file only when you create a note from the map.
+7. **The map never edits a note's text.** It writes a note only when you create one from the map.
 8. **Every map change can be undone** until you close Obsidian.
 9. **Nothing nags.** No badges, overdue counts, or reminders.
 
@@ -118,7 +119,7 @@ If a feature conflicts with one of these, the feature changes.
 ### Realms
 
 - A realm holds one or more folders, including their subfolders. If a subfolder belongs to a different realm, that realm gets its notes.
-- Each realm is its own Markdown file, designed for up to 500 notes. Realm files never appear in a harbor.
+- Each realm is its own Canvas file, designed for up to 500 notes.
 - You choose a sea color when you create one. Each island has its own theme.
 
 **Why "realm":** it suggests a distinct place, and it can't be confused with Obsidian's words *vault*, *folder*, or *canvas*. "World" is the plainest alternative.
@@ -422,19 +423,20 @@ A line shows the result before you start: *"10 notes on 2 islands."* Your choice
 
 | Case | What happens |
 |---|---|
-| Both devices changed different notes or islands | Obsidian Sync merges the changes by default. Other sync services may keep two copies of the file instead. |
-| Both devices moved the same note | One place wins. |
-| After merging, two notes share a space, or islands touch | Nothing is moved or hidden. *"Two notes ended up in the same space. Choose where one goes."* |
+| Both devices changed different notes or islands | Obsidian Sync keeps only the newest version, so the older changes are lost. Other sync services may keep two copies of the file instead. |
+| Two cards share a space after an edit in Canvas | The one already on the grid stays. The other takes the nearest free space. |
+| Two islands touch after an edit in Canvas | Nothing is moved or hidden. You're told, so you can move one. |
 | A note appears twice | You choose which place to keep. |
-| One line can't be read | Everything else loads. The damaged line stays in the file, and you're told which one it is. |
 | The whole file can't be read | The plugin doesn't overwrite it, and tells you its name. |
 | The file changes while you're dragging | Your move is applied to the newest version. If the space was taken, the landmark goes back and you're told why. |
 
 ### Flow 12: Open the realm file, or stop using the plugin
 
-- **Opening a realm** from Obsidian's file list shows the map. A menu item, **Open as text**, shows the file itself.
-- **Without the plugin,** the file is readable text listing each island and note. Your notes are unchanged.
-- **If you edit the file by hand,** the map follows it. Anything that breaks a core rule is shown for you to fix.
+- **Opening a realm** from Obsidian's file list shows it in Canvas, as it would without the plugin. Each note is a card, and each island is a group. The plugin's own command opens the map.
+- **Without the plugin,** you keep a working canvas. Your notes are unchanged.
+- **If you move a card in Canvas,** its landmark moves too. A card beside a different island joins that island.
+- **If you add a note to the canvas,** it gets a landmark, and joins the island beside it or starts a new one.
+- **Colors, arrows, text cards, and other groups** that you add in Canvas are kept. The map doesn't show them.
 
 ### Flow 13: Add an art pack
 
@@ -529,7 +531,7 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 **P0.7 Undo**
 - [ ] At least the last 50 map changes can be undone until Obsidian closes.
 - [ ] If a synced change makes an undo impossible, I'm told and nothing changes.
-- [ ] An unreadable realm file is never overwritten.
+- [ ] A realm file that isn't a canvas is never overwritten.
 
 **P0.8 Missing notes**
 - [ ] Renaming or moving a note inside Obsidian keeps its landmark.
@@ -560,8 +562,9 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 - [ ] Every map action is available from the list with a keyboard.
 
 **P0.12 Durable and private**
-- [ ] When two copies of a realm change different notes and are merged as text, both sets of changes survive.
-- [ ] One damaged line never stops the rest of a realm from loading.
+- [ ] A realm opens in plain Obsidian Canvas, with every note in its place.
+- [ ] Cards moved or added in Canvas show up on the map. Nothing else in the canvas is lost when the map saves.
+- [ ] If another app removes the plugin's extra fields, every note keeps its place.
 - [ ] The plugin makes no network requests and collects no usage data.
 
 **P0.13 Phone and speed**
@@ -588,8 +591,7 @@ These apply to the MVP. The smaller prototype is in [section 16](#16-prototype).
 5. **Your own prompt for a note:** a property such as `recall: Three gifts Sam would love` replaces *"What's here?"* You add it yourself.
 6. **Saved walks,** such as "Monday review."
 7. **Join islands and make room automatically,** if doing it by hand proves annoying.
-8. **Copy to Canvas,** which makes a one-time copy of a realm as an Obsidian Canvas.
-9. **Three landmark sizes,** with medium as the default, to show importance. You set the size yourself. It never follows links or views, because landmarks would then change without you. Height is capped, so a tall one doesn't hide what's behind it.
+8. **Three landmark sizes,** with medium as the default, to show importance. You set the size yourself. It never follows links or views, because landmarks would then change without you. Height is capped, so a tall one doesn't hide what's behind it.
 
 ### Later (P2)
 
@@ -737,7 +739,7 @@ The folder must be inside the vault. A folder elsewhere on a computer wouldn't e
 
 | Data | Location | If it is lost |
 |---|---|---|
-| Everything about a realm: places, islands, landmarks, "why here" lines, folders, colors, hidden notes, and notes left out of walks | One Markdown file per realm, such as `Garden realm.md` | The layout is gone, unless your vault backup has it |
+| Everything about a realm: places, islands, landmarks, "why here" lines, folders, colors, hidden notes, and notes left out of walks | One [Canvas](https://obsidian.md/canvas) file per realm, such as `Garden realm.canvas` | The layout is gone, unless your vault backup has it |
 | The art folder's location, and each pack's size and ground position | The plugin's `data.json` | You choose the folder and sizes again. The map is fine. |
 | Your art packs | The art folder | Notes keep their places and show "Missing picture" until you add the pack again. |
 | Walk results | The plugin's `data.json` | Your history is gone. The map is fine. |
@@ -746,27 +748,29 @@ The harbor is worked out from the realm's folders minus placed and hidden notes,
 
 ### Example realm file
 
-````markdown
----
-archipelago: realm
-folders: [Garden]
----
-```archipelago
-{"island":"i1","name":"History","at":[12,4],"theme":"medieval"}
-{"id":"k3f9","note":"Garden/Beekeeping.md","on":"i1","at":[0,1],"landmark":"medieval/mill","why":"Busy all day, like a hive"}
-{"id":"p7c2","note":"Garden/Compost.md","on":"i1","at":[1,1],"landmark":"my:Dead Town/houses/shed.png"}
+```json
+{
+	"nodes":[
+		{"id":"i1","type":"group","label":"History","x":5260,"y":1740,"width":880,"height":440,"archipelago":{"origin":[12,4],"theme":"medieval"}},
+		{"id":"k3f9","type":"file","file":"Garden/Beekeeping.md","x":5280,"y":1760,"width":400,"height":400,"archipelago":{"island":"i1","landmark":"medieval/mill","why":"Busy all day, like a hive"}},
+		{"id":"p7c2","type":"file","file":"Garden/Compost.md","x":5720,"y":1760,"width":400,"height":400,"archipelago":{"island":"i1","landmark":"my:Dead Town/houses/shed.png"}}
+	],
+	"edges":[],
+	"archipelago":{"folders":["Garden"]}
+}
 ```
-````
 
-A landmark from your own packs is saved as its pack and picture name, without the art folder's location. That is why you can move the folder without breaking the map.
+Each space on the map is 440 pixels apart in Canvas, seen from straight above. A landmark from your own packs is saved as its pack and picture name, without the art folder's location. That is why you can move the folder without breaking the map.
 
-**Why this format**
+**Why Canvas**
 
-- **It merges.** Each note is one line, so changes to different notes don't collide. I simulated 2,000 pairs of conflicting edits with the merge method Obsidian Sync names in its help pages, and every change survived. Each pair changed different items. I haven't tested it in Obsidian Sync itself.
-- **Moving an island changes one line.** Each note's position is relative to its island, so an island can't lose its shape halfway through a sync.
-- **It doesn't clutter your graph.** Notes are listed as plain paths, not links.
+- **It opens in plain Obsidian.** You can stop using the plugin and keep a useful file.
+- **A card's position is the truth.** If you move a card in Canvas, its landmark follows.
+- **The extra fields have an official place.** Obsidian's [own definition of the format](https://github.com/obsidianmd/obsidian-api/blob/master/canvas.d.ts) allows other keys on the canvas, its cards, and its arrows. If they are ever lost, each note still keeps its place. Landmarks are then picked again, and "why here" lines are gone.
 
-**What it costs:** the map no longer opens in Canvas, and the plugin must update paths itself. If a note is renamed while the plugin is off, it becomes a ruin that you reconnect.
+**What it costs:** Obsidian Sync [keeps only the newest version](https://obsidian.md/help/sync/troubleshoot) of a canvas instead of combining changes. The earlier format, a Markdown file with one line per note, could be combined.
+
+**Not tested yet:** how real Obsidian behaves when the plugin saves a canvas that is also open in a Canvas tab. Close that tab while you use the map.
 
 ### Main decisions
 
@@ -774,7 +778,7 @@ A landmark from your own packs is saved as its pack and picture name, without th
 - **Each save changes only the affected lines in the newest file,** using Obsidian's `Vault.process`.
 - **Lines the plugin doesn't recognize are kept.**
 - **Position is separate from drawing.** The art can change later without moving anything.
-- **Square maps are a new format.** The plugin says so if you open a map from the hexagon prototype, and leaves the file unchanged.
+- **Maps from the hexagon prototype don't open.** They were Markdown files, and the plugin leaves them unchanged.
 - **Files in a hidden art folder** can't be read through Obsidian's usual vault functions, so the plugin uses its lower-level file access for them.
 - **Autocomplete uses Obsidian's own suggestion and fuzzy search features.**
 - **Leave room for later:** an island can accept a linked folder, and a tile can accept a height.
@@ -801,7 +805,7 @@ The plugin collects no usage data. These come from your own testing and automate
 |---|---|
 | **The map doesn't help you remember more** | Test with the prototype before building the MVP. |
 | **Placing every note becomes a chore** | Try it with 24 real notes. Unplaced notes can wait. |
-| **A sync service other than Obsidian Sync doesn't merge files** | Both copies are kept by many services, but combining them is manual. Include realm files in your vault backup. |
+| **Changes are made on two devices before they sync** | The older changes are lost with Obsidian Sync. Edit on one device at a time, and include realm files in your vault backup. |
 | **"Why here" feels like homework** | It's optional everywhere. Drop it if you don't use it in the prototype. |
 | **Practicing "Both" hides what went wrong** | Record place and content separately. |
 | **You rate yourself too kindly** | Reveal comes before rating. Place is scored automatically. |
@@ -861,7 +865,7 @@ The prototype answers one question: **does placing notes on a map and walking th
 | **Finding** | Tap a landmark, then **Open note** | Search, **Show on map**, list view, and creating notes on the map |
 | **Walk** | **What's here** and **Where it is**, for an island or everything. Hint, reveal, and three ratings. | **Both,** filters, and saved choices |
 | **Renames** | Landmarks follow notes renamed in Obsidian | Ruins show as a plain "Missing" marker |
-| **Saving** | The realm file from section 12 | Merge messages |
+| **Saving** | The realm file from section 12 | Several realms |
 | **Comparison** | A built-in test, described below | |
 
 **Not ready for other people:** it leaves out the list view and other access features, so it can't be released to anyone else. They return in the MVP.
@@ -883,7 +887,7 @@ The prototype answers one question: **does placing notes on a map and walking th
 
 This happens on a separate `square-grid` branch, so the first prototype keeps working.
 
-1. **Switch to squares.** Maps from the first version won't open in this one.
+1. **Switch to squares and Canvas files.** Done. Maps from the first version won't open in this one.
 2. **Choose the included set.** *Stop here so the maintainer can pick the art.*
 3. **Add the landmark gallery and your own packs,** including the art folder setting. *Stop here to try it on a phone.*
 4. **Add island themes.**
@@ -926,7 +930,7 @@ There is no deadline, so each phase ends when its test passes.
 - **Continue if** the rule above says so.
 
 **Phase 2: A map you can rely on**
-- Search, **Show on map**, creating notes with autocomplete, ruins, merge messages, groups, and several realms.
+- Search, **Show on map**, creating notes with autocomplete, ruins, groups, and several realms.
 - **Continue if** nothing moves by itself during two weeks of real use.
 
 **Phase 3: Complete the MVP**

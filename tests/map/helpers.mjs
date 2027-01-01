@@ -88,8 +88,8 @@ export function pointAt(page, q, r) {
 				.querySelector('.archipelago-canvas')
 				.getBoundingClientRect();
 			const { x, y } = window.view.map.camera.toScreen({
-				x: 192 * (column + row / 2),
-				y: 111.26 * row,
+				x: 120 * (column - row),
+				y: 60 * (column + row),
 			});
 			return { x: box.left + x, y: box.top + y };
 		},
@@ -137,7 +137,7 @@ export async function clickCells(page, cells) {
  *   page: The page.
  *
  * Returns:
- *   The parsed lines of the realm file: `islands` and `notes`.
+ *   The groups and cards in the canvas file: `islands` and `notes`.
  */
 export async function readRealm(page) {
 	const text = await page.evaluate(async () => {
@@ -145,12 +145,9 @@ export async function readRealm(page) {
 		const { realmPath } = window.plugin.data.current;
 		return window.app.vault.getAbstractFileByPath(realmPath).text;
 	});
-	const lines = text
-		.split('\n')
-		.filter((line) => line.startsWith('{'))
-		.map((line) => JSON.parse(line));
+	const { nodes } = JSON.parse(text);
 	return {
-		islands: lines.filter((line) => line.island),
-		notes: lines.filter((line) => line.id),
+		islands: nodes.filter(({ type }) => type === 'group'),
+		notes: nodes.filter(({ type }) => type === 'file'),
 	};
 }

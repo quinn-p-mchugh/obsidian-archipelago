@@ -12,7 +12,12 @@
 	const PIXELS_PER_UNIT = 96;
 	const SIZE = 256;
 	const ANCHOR_Y = 176;
-	const ELEVATION = (42 * Math.PI) / 180;
+	// Looking down at 30 degrees makes a square twice as wide as it is tall.
+	const ELEVATION = (30 * Math.PI) / 180;
+	const TILE_SIDE = 240 / PIXELS_PER_UNIT / Math.SQRT2;
+	const TILE_DEPTH = 0.2;
+	/** How much of its tile a landmark fills, and the room above the anchor. */
+	const FIT = { side: TILE_SIDE * 0.86, above: (ANCHOR_Y - 4) / PIXELS_PER_UNIT };
 
 	const renderer = new THREE.WebGLRenderer({
 		alpha: true,
@@ -82,60 +87,105 @@
 	 */
 	function addShadowFloor(scene) {
 		const floor = new THREE.Mesh(
-			new THREE.CircleGeometry(0.95, 48),
-			new THREE.ShadowMaterial({ opacity: 0.22 }),
+			new THREE.PlaneGeometry(TILE_SIDE, TILE_SIDE),
+			new THREE.ShadowMaterial({ opacity: 0.25 }),
 		);
-		floor.rotation.x = -Math.PI / 2;
+		floor.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
 		floor.receiveShadow = true;
 		scene.add(floor);
 	}
 
 	/**
-	 * Renders one model.
+	 * Loads a model, turns it, and stands it in the middle of a tile.
 	 *
 	 * Args:
-	 *   input: The model's `path`, `turn` in degrees, `scale`, `lift`, and `isTile`.
+	 *   input: The model's `path`, `turn` in degrees, and `lift`. `scale` sizes
+	 *     it by hand. Without one, it is sized to fit the tile.
+	 *
+	 * Returns:
+	 *   The model.
+	 */
+	async function loadLandmark({ path, turn, scale, lift = 0 }) {
+		const { scene: model } = await new GLTFLoader().loadAsync(
+			`/packs/${path}`,
+		);
+		const box = new THREE.Box3().setFromObject(model);
+		const size = box.getSize(new THREE.Vector3());
+		const middle = box.getCenter(new THREE.Vector3());
+		// The back corner is drawn higher up, so it uses some of the height.
+		const back = ((size.x + size.z) / 2) * Math.SQRT1_2;
+		const above =
+			size.y * Math.cos(ELEVATION) + back * Math.sin(ELEVATION);
+		const fitted = Math.min(
+			FIT.side / Math.max(size.x, size.z),
+			FIT.above / above,
+		);
+		const holder = new THREE.Group();
+		if (scale === undefined) {
+			model.position.set(-middle.x, -box.min.y, -middle.z);
+		}
+		holder.add(model);
+		holder.scale.setScalar(scale ?? fitted);
+		holder.rotation.y = (turn * Math.PI) / 180;
+		holder.position.y = lift;
+		holder.traverse((part) => {
+			part.castShadow = true;
+			part.receiveShadow = true;
+		});
+		return holder;
+	}
+
+	/**
+	 * Builds a square piece of ground. Its top is level with the anchor, and
+	 * has a faint edge, so that you can tell tiles apart.
+	 *
+	 * Args:
+	 *   ground: The colors of its `top` and `side`.
+	 *
+	 * Returns:
+	 *   The tile.
+	 */
+	function buildTile({ top, side }) {
+		const paint = (color) => new THREE.MeshLambertMaterial({ color });
+		const edge = new THREE.Color(top).multiplyScalar(0.86);
+		const layer = (height, color, y, side = TILE_SIDE) => {
+			const mesh = new THREE.Mesh(
+				new THREE.BoxGeometry(side, height, side),
+				paint(color),
+			);
+			mesh.position.y = y - height / 2;
+			mesh.rotation.y = Math.PI / 4;
+			return mesh;
+		};
+		const tile = new THREE.Group();
+		const turf = TILE_DEPTH * 0.35;
+		tile.add(
+			layer(0.01, top, 0.005, TILE_SIDE * 0.965),
+			layer(turf, edge, 0),
+			layer(TILE_DEPTH - turf, side, -turf),
+		);
+		return tile;
+	}
+
+	/**
+	 * Renders one picture.
+	 *
+	 * Args:
+	 *   input: A landmark, as described above, or `ground` colors for a tile.
 	 *
 	 * Returns:
 	 *   A WebP image as a data URL.
 	 */
 	async function renderModel(input) {
-		const { scene: model } = await new GLTFLoader().loadAsync(
-			`/pack/${input.path}`,
-		);
-		model.rotation.y = (input.turn * Math.PI) / 180;
-		model.scale.setScalar(input.scale);
-		model.position.y = input.lift ?? 0;
-		if (input.isTile) model.scale.y = input.scale * 0.35;
-		model.traverse((part) => {
-			part.castShadow = !input.isTile;
-			part.receiveShadow = true;
-		});
 		const scene = new THREE.Scene();
 		addLights(scene);
-		if (!input.isTile) addShadowFloor(scene);
-		scene.add(model);
+		if (input.ground) scene.add(buildTile(input.ground));
+		else {
+			addShadowFloor(scene);
+			scene.add(await loadLandmark(input));
+		}
 		renderer.render(scene, buildCamera());
-		return soften(renderer.domElement).toDataURL('image/webp', 0.86);
-	}
-
-	/**
-	 * Mutes the pack's bright colors, so a full island is easy to look at.
-	 *
-	 * Args:
-	 *   source: The canvas to copy.
-	 *
-	 * Returns:
-	 *   A new canvas with softer colors.
-	 */
-	function soften(source) {
-		const copy = document.createElement('canvas');
-		copy.width = SIZE;
-		copy.height = SIZE;
-		const context = copy.getContext('2d');
-		context.filter = 'hue-rotate(12deg) saturate(0.68)';
-		context.drawImage(source, 0, 0);
-		return copy;
+		return renderer.domElement.toDataURL('image/webp', 0.9);
 	}
 
 	window.renderModel = renderModel;

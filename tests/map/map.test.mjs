@@ -30,10 +30,9 @@ async function openMap(cells, options) {
 	return page;
 }
 
-/** Finds a saved note's cell in the realm. */
-function cellOf(realm, note) {
-	const island = realm.islands.find(({ island: id }) => id === note.on);
-	return [island.at[0] + note.at[0], island.at[1] + note.at[1]];
+/** Finds a saved note's cell from its card in the canvas. */
+function cellOf(card) {
+	return [card.x / 440, card.y / 440];
 }
 
 /** Drags with the mouse in small steps. */
@@ -109,6 +108,8 @@ test('taken spaces and channels refuse notes and say why', async () => {
 	await page.getByText('Too close to another island').first().waitFor();
 	await clickCells(page, [[0, 0]]);
 	await page.locator('.notice', { hasText: 'taken' }).waitFor();
+	await clickCells(page, [[-1, -1]]);
+	await page.locator('.notice', { hasText: 'not at a corner' }).waitFor();
 	assert.equal((await readRealm(page)).notes.length, 2);
 	await page.context().close();
 });
@@ -119,7 +120,7 @@ test('"why here" is saved with the note and offered as a hint', async () => {
 	await page.getByLabel('Why here?').fill('Busy all day');
 	await clickCells(page, [[0, 0]]);
 	const { notes } = await readRealm(page);
-	assert.equal(notes[0].why, 'Busy all day');
+	assert.equal(notes[0].archipelago.why, 'Busy all day');
 	assert.equal(await page.getByLabel('Why here?').inputValue(), '');
 	await button(page, 'Stop placing').click();
 	await button(page, 'Walk these now').click();
@@ -139,11 +140,11 @@ test('dragging a note moves only that note, and undo puts it back', async () => 
 	const start = await readRealm(page);
 	await drag(page, await pointAt(page, 2, 0), await pointAt(page, 0, 1));
 	const moved = await readRealm(page);
-	assert.deepEqual(cellOf(moved, moved.notes[2]), [0, 1]);
+	assert.deepEqual(cellOf(moved.notes[2]), [0, 1]);
 	assert.deepEqual(moved.notes.slice(0, 2), start.notes.slice(0, 2));
 	await page.locator('.notice').getByRole('button').click();
 	const undone = await readRealm(page);
-	assert.deepEqual(cellOf(undone, undone.notes[2]), [2, 0]);
+	assert.deepEqual(cellOf(undone.notes[2]), [2, 0]);
 	await page.context().close();
 });
 
@@ -171,23 +172,28 @@ test('dragging a name moves the island and keeps its shape', async () => {
 	const from = await nameAt(page, 0);
 	await drag(page, from, { x: from.x + 220, y: from.y - 120 });
 	const moved = await readRealm(page);
-	assert.notDeepEqual(moved.islands[0].at, start.islands[0].at);
-	assert.deepEqual(moved.notes, start.notes);
+	const steps = moved.notes.map(({ x, y }, index) => [
+		x - start.notes[index].x,
+		y - start.notes[index].y,
+	]);
+	assert.notDeepEqual(steps[0], [0, 0]);
+	assert.ok(steps.every((step) => step.join() === steps[0].join()));
 	await page.context().close();
 });
 
 test('tapping the top of a tall landmark selects it, not the tile behind', async () => {
 	const page = await openMap([
 		[0, 0],
-		[0, 1],
+		[1, 0],
+		[1, 1],
 	]);
 	const title = await page.evaluate(() => {
 		const { store } = window.plugin;
-		const front = [...store.realm.notes.values()][1];
+		const front = [...store.realm.notes.values()][2];
 		store.edit(new Map([[front.id, { ...front, landmark: 'castle/red' }]]));
 		return front.note.split('/').at(-1).replace('.md', '');
 	});
-	const { x, y } = await pointAt(page, 0, 1);
+	const { x, y } = await pointAt(page, 1, 1);
 	const zoom = await page.evaluate(() => window.view.map.view.zoom);
 	await page.mouse.click(x, y - 105 * zoom);
 	assert.equal(await page.locator('.archipelago-panel h3').innerText(), title);
@@ -228,7 +234,7 @@ test('on a phone, a swipe pans and only a long press moves a note', async () => 
 	assert.notEqual(viewAfter.x, viewBefore.x);
 	await swipe(await pointAt(page, 1, 0), await pointAt(page, 0, 1), 550);
 	const moved = await readRealm(page);
-	assert.deepEqual(cellOf(moved, moved.notes[1]), [0, 1]);
+	assert.deepEqual(cellOf(moved.notes[1]), [0, 1]);
 	await page.context().close();
 });
 
@@ -340,24 +346,26 @@ test('landmarks stay put through renames, deletions, and outside edits', async (
 			window.app.vault.rename(renamed, 'Elsewhere/New name.md');
 			window.app.vault.remove(deleted);
 		},
-		[first.note, second.note],
+		[first.file, second.file],
 	);
 	await page.waitForTimeout(50);
 	const after = await readRealm(page);
-	assert.equal(after.notes[0].note, 'Elsewhere/New name.md');
+	assert.equal(after.notes[0].file, 'Elsewhere/New name.md');
 	assert.deepEqual(
-		after.notes.map((note) => cellOf(after, note)),
-		start.notes.map((note) => cellOf(start, note)),
+		after.notes.map((note) => cellOf(note)),
+		start.notes.map((note) => cellOf(note)),
 	);
 	await clickCells(page, [[1, 0]]);
 	await page.getByText(/^Missing: /).waitFor();
-	// Another device moves the island. The map follows, and keeps its view.
+	// Someone moves every card in Canvas. The map follows, and keeps its view.
 	const view = await page.evaluate(async () => {
 		const { vault } = window.app;
 		const { realmPath } = window.plugin.data.current;
 		const file = vault.getAbstractFileByPath(realmPath);
 		const before = window.view.map.view;
-		file.text = file.text.replace('"at":[0,0]}\n', '"at":[5,5]}\n');
+		const canvas = JSON.parse(file.text);
+		for (const node of canvas.nodes) node.y += 2200;
+		file.text = JSON.stringify(canvas);
 		vault.trigger('modify', file);
 		await new Promise((done) => setTimeout(done, 20));
 		return [before, window.view.map.view];

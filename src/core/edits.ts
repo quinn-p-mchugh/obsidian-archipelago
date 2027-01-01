@@ -3,7 +3,7 @@
  * leaves the realm it was given alone.
  */
 
-import { addCells, type Cell } from './hex';
+import { addCells, type Cell } from './grid';
 import { createId } from './random';
 import {
 	type Change,

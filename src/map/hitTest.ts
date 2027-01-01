@@ -1,7 +1,7 @@
 /** Finds what is drawn at a point. */
 
 import { ANCHOR, type ImageSet, RUIN } from '../art/images';
-import { cellKey } from '../core/hex';
+import { cellKey } from '../core/grid';
 import { cellOf, indexByCell } from '../core/realm';
 import type { Box } from './painter';
 import { cellToMap, mapToCell, type Point } from './projection';

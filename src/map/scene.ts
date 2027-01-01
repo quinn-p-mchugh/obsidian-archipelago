@@ -1,6 +1,6 @@
 /** What the map should show right now. */
 
-import type { Cell } from '../core/hex';
+import type { Cell } from '../core/grid';
 import type { Realm } from '../core/realm';
 
 /** Something picked up and following the pointer. */

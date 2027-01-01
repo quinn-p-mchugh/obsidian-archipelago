@@ -1,21 +1,26 @@
 /**
- * Hexagon grid math. Cells use axial coordinates with a pointy top:
- * `q` runs east, and `r` runs southeast.
+ * Square grid math. The map is drawn at an angle, so `q` runs down to the
+ * right, and `r` runs down to the left.
  */
 
-/** One hexagon on the grid. */
+/** One square on the grid. */
 export interface Cell {
 	q: number;
 	r: number;
 }
 
-const DIRECTIONS: readonly Cell[] = [
+const SIDES: readonly Cell[] = [
 	{ q: 1, r: 0 },
-	{ q: 1, r: -1 },
-	{ q: 0, r: -1 },
-	{ q: -1, r: 0 },
-	{ q: -1, r: 1 },
 	{ q: 0, r: 1 },
+	{ q: -1, r: 0 },
+	{ q: 0, r: -1 },
+];
+
+const CORNERS: readonly Cell[] = [
+	{ q: 1, r: 1 },
+	{ q: -1, r: 1 },
+	{ q: -1, r: -1 },
+	{ q: 1, r: -1 },
 ];
 
 /**
@@ -60,7 +65,7 @@ export function subtractCells(a: Cell, b: Cell): Cell {
 }
 
 /**
- * Lists the six cells around a cell.
+ * Lists the four cells that share a side with a cell.
  *
  * Args:
  *   cell: The cell in the middle.
@@ -69,11 +74,39 @@ export function subtractCells(a: Cell, b: Cell): Cell {
  *   Its neighbors.
  */
 export function neighborsOf(cell: Cell): Cell[] {
-	return DIRECTIONS.map((step) => addCells(cell, step));
+	return SIDES.map((step) => addCells(cell, step));
 }
 
 /**
- * Counts the steps between two cells.
+ * Lists the four cells that touch a cell only at a corner.
+ *
+ * Args:
+ *   cell: The cell in the middle.
+ *
+ * Returns:
+ *   The cells at its corners.
+ */
+export function cornersOf(cell: Cell): Cell[] {
+	return CORNERS.map((step) => addCells(cell, step));
+}
+
+/**
+ * Checks whether two cells share a side or a corner.
+ *
+ * Args:
+ *   a: The first cell.
+ *   b: The second cell.
+ *
+ * Returns:
+ *   True if they touch. A cell doesn't touch itself.
+ */
+export function areTouching(a: Cell, b: Cell): boolean {
+	const { q, r } = subtractCells(a, b);
+	return Math.max(Math.abs(q), Math.abs(r)) === 1;
+}
+
+/**
+ * Counts the steps between two cells, moving only across sides.
  *
  * Args:
  *   a: The first cell.
@@ -84,31 +117,22 @@ export function neighborsOf(cell: Cell): Cell[] {
  */
 export function distanceBetween(a: Cell, b: Cell): number {
 	const { q, r } = subtractCells(a, b);
-	return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
+	return Math.abs(q) + Math.abs(r);
 }
 
 /**
  * Finds the cell that contains a fractional position.
  *
  * Args:
- *   q: The east position, which can be a fraction.
- *   r: The southeast position, which can be a fraction.
+ *   q: The position along `q`, which can be a fraction.
+ *   r: The position along `r`, which can be a fraction.
  *
  * Returns:
  *   The nearest whole cell.
  */
 export function roundToCell(q: number, r: number): Cell {
-	const s = -q - r;
-	let roundQ = Math.round(q);
-	let roundR = Math.round(r);
-	const roundS = Math.round(s);
-	const errorQ = Math.abs(roundQ - q);
-	const errorR = Math.abs(roundR - r);
-	const errorS = Math.abs(roundS - s);
-	if (errorQ > errorR && errorQ > errorS) roundQ = -roundR - roundS;
-	else if (errorR > errorS) roundR = -roundQ - roundS;
 	// Adding 0 turns -0 into 0, which keeps saved files tidy.
-	return { q: roundQ + 0, r: roundR + 0 };
+	return { q: Math.round(q) + 0, r: Math.round(r) + 0 };
 }
 
 /**
@@ -124,9 +148,9 @@ export function roundToCell(q: number, r: number): Cell {
 export function cellsWithin(center: Cell, radius: number): Cell[] {
 	const cells: Cell[] = [];
 	for (let q = -radius; q <= radius; q++) {
-		for (let r = -radius; r <= radius; r++) {
-			const cell = addCells(center, { q, r });
-			if (distanceBetween(center, cell) <= radius) cells.push(cell);
+		const room = radius - Math.abs(q);
+		for (let r = -room; r <= room; r++) {
+			cells.push(addCells(center, { q, r }));
 		}
 	}
 	return cells.sort(

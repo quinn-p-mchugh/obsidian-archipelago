@@ -1,7 +1,7 @@
 /** Shared pieces for the unit tests. */
 
 import { applyChange, placeNote } from '../../src/core/edits';
-import type { Cell } from '../../src/core/hex';
+import type { Cell } from '../../src/core/grid';
 import type { RandomSource } from '../../src/core/random';
 import {
 	type Change,
